@@ -97,9 +97,7 @@
       animation: pulseRing 2s infinite;
     }
 
-    .status-dot.syncing {
-      background: var(--warn);
-    }
+    .status-dot.syncing { background: var(--warn); }
 
     @keyframes pulseRing {
       0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55); }
@@ -338,6 +336,7 @@
       display: block;
     }
 
+    /* Полноэкранный режим планшета ФБР с боковыми столбиками */
     body.tablet-mode {
       padding: 0;
       overflow: hidden;
@@ -374,12 +373,18 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      padding: 54px 56px 14px;
       background: #05090e;
     }
 
+    body.tablet-mode .map-wrap::before,
+    body.tablet-mode .map-wrap::after { display: none; }
+
     body.tablet-mode svg#houseMap {
-      width: 100vw;
-      height: 100vh;
+      width: 100%;
+      height: 100%;
+      max-width: calc(100vw - 112px);
+      max-height: calc(100vh - 68px);
       object-fit: contain;
     }
 
@@ -387,9 +392,9 @@
 
     body.tablet-mode .tablet-hud {
       position: fixed;
-      top: 12px;
-      left: 12px;
-      right: 12px;
+      top: 10px;
+      left: 56px;
+      right: 56px;
       z-index: 10000;
       display: flex;
       justify-content: space-between;
@@ -400,10 +405,10 @@
 
     .tablet-hud .hud-chip {
       pointer-events: auto;
-      padding: 7px 11px;
+      padding: 6px 10px;
       border-radius: 8px;
       border: 1px solid rgba(56, 189, 248, 0.55);
-      background: rgba(7, 11, 16, 0.86);
+      background: rgba(7, 11, 16, 0.9);
       color: var(--ink);
       font-size: 11px;
       font-weight: 800;
@@ -411,38 +416,75 @@
       text-transform: uppercase;
     }
 
-    .tablet-bottom { display: none; }
+    .side-rail-left,
+    .side-rail-right { display: none; }
 
-    body.tablet-mode .tablet-bottom {
+    body.tablet-mode .side-rail-left {
       position: fixed;
-      bottom: 14px;
-      left: 12px;
-      right: 12px;
-      z-index: 10000;
+      top: 10px;
+      bottom: 10px;
+      left: 8px;
+      width: 40px;
+      z-index: 10001;
       display: flex;
-      justify-content: space-between;
-      gap: 8px;
     }
 
-    .tablet-bottom button {
-      flex: 1;
-      padding: 12px 10px;
-      border-radius: 9px;
+    body.tablet-mode .side-rail-right {
+      position: fixed;
+      top: 10px;
+      bottom: 10px;
+      right: 8px;
+      width: 40px;
+      z-index: 10001;
+      display: flex;
+    }
+
+    .rail-btn {
+      width: 100%;
+      height: 100%;
+      border-radius: 10px;
       border: 1px solid var(--cyan);
-      background: rgba(9, 17, 26, 0.92);
+      background: rgba(9, 17, 26, 0.94);
       color: var(--ink);
       font-family: inherit;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 800;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
+      writing-mode: vertical-rl;
       cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
-    .tablet-bottom button.sos.active {
-      background: var(--warn);
-      border-color: var(--warn);
-      color: #070b10;
+    .rail-btn.sos { transform: rotate(180deg); border-color: var(--warn); color: #fde68a; }
+    .rail-btn.sos.active { background: var(--warn); color: #070b10; }
+
+    .clear-banner {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-14px);
+      z-index: 10002;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1.5px solid #4ade80;
+      background: rgba(5, 25, 14, 0.94);
+      color: #dcfce7;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s var(--ease), transform 0.35s var(--ease);
+    }
+
+    .clear-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
     }
 
     .room-area {
@@ -478,7 +520,6 @@
     }
 
     .enemy-group { cursor: pointer; }
-
     .enemy-inner { animation: enemyPop 0.28s var(--ease) both; }
 
     .enemy-pulse {
@@ -583,10 +624,16 @@
       <div class="hint" id="gameHint">Нажми на точку в комнате — агент пройдёт через проём или центральную дверь. Красные бойцы — цели, жми для зачистки.</div>
 
       <div class="map-wrap">
+        <div class="side-rail-left">
+          <button class="rail-btn sos" id="hudSosBtn" onclick="toggleAssistPing()">ПОМОЩЬ</button>
+        </div>
+
         <div class="tablet-hud">
           <span class="hud-chip" id="hudRoomChip">К1</span>
           <span class="hud-chip" id="hudThreatChip">CLEAR</span>
         </div>
+
+        <div class="clear-banner" id="clearBanner">СЕКТОР ЗАЧИЩЕН // ВЫДВИГАЙТЕСЬ ДАЛЬШЕ</div>
 
         <svg id="houseMap" viewBox="0 0 400 280">
           <defs>
@@ -629,9 +676,8 @@
           <g id="playersLayer"></g>
         </svg>
 
-        <div class="tablet-bottom">
-          <button class="sos" id="hudSosBtn" onclick="toggleAssistPing()">Помощь</button>
-          <button onclick="toggleTabletMode()">Свернуть карту</button>
+        <div class="side-rail-right">
+          <button class="rail-btn" onclick="toggleTabletMode()">СВЕРНУТЬ КАРТУ</button>
         </div>
       </div>
 
@@ -653,6 +699,12 @@
       { id: '#ec4899', name: 'Розовый' }
     ];
 
+    const ROOM_RECTS = {
+      1: { x: 2, y: 2, w: 396, h: 136 },
+      2: { x: 201, y: 140, w: 197, h: 138 },
+      3: { x: 2, y: 140, w: 197, h: 138 }
+    };
+
     const myId = localStorage.getItem('house_player_id') || ('p_' + Math.random().toString(36).slice(2, 9));
     localStorage.setItem('house_player_id', myId);
 
@@ -665,6 +717,7 @@
     let reconnectAttempt = 0;
     let assistArmed = false;
     let assistMarker = null;
+    let bannerTimer = null;
 
     const ROOM_BOUNDS = {
       1: { x: 18, y: 42, w: 364, h: 80 },
@@ -680,6 +733,7 @@
     const enemySpreadCoords = new Map();
     const enemyPosCache = new Map();
     const dyingEnemies = [];
+    const clearWaves = [];
     let rafId = null;
 
     document.getElementById('playerName').value = myName;
@@ -700,6 +754,21 @@
       assistArmed = !assistArmed;
       document.getElementById('sosBtn').classList.toggle('active', assistArmed);
       document.getElementById('hudSosBtn').classList.toggle('active', assistArmed);
+    }
+
+    function triggerClearWave(room) {
+      const r = Number(room) || 1;
+      const rect = ROOM_RECTS[r] || ROOM_RECTS[1];
+      const now = performance.now();
+      clearWaves.push({ room: r, rect, start: now, duration: 1500 });
+
+      const nextRoom = r === 1 ? 3 : r === 3 ? 2 : 1;
+      const banner = document.getElementById('clearBanner');
+      banner.textContent = `СЕКТОР 0${r} ЗАЧИЩЕН // ПЕРЕХОД В К${nextRoom}`;
+      banner.classList.add('show');
+      clearTimeout(bannerTimer);
+      bannerTimer = setTimeout(() => banner.classList.remove('show'), 2800);
+      ensureLoop();
     }
 
     function easeInOutCubic(t) {
@@ -742,33 +811,15 @@
       const fromRoom = detectRoomByCoord(fromPos.x, fromPos.y);
       if (fromRoom === toRoom) return [toPos];
 
-      if (fromRoom === 1 && toRoom === 3) {
-        return [DOOR_1_3, { x: DOOR_1_3.x, y: ROOM_BOUNDS[3].y + 18 }, toPos];
-      }
-      if (fromRoom === 3 && toRoom === 1) {
-        return [{ x: DOOR_1_3.x, y: ROOM_BOUNDS[3].y + 18 }, DOOR_1_3, toPos];
-      }
-      if (fromRoom === 1 && toRoom === 2) {
-        return [DOOR_1_2, { x: DOOR_1_2.x, y: ROOM_BOUNDS[2].y + 18 }, toPos];
-      }
-      if (fromRoom === 2 && toRoom === 1) {
-        return [{ x: DOOR_1_2.x, y: ROOM_BOUNDS[2].y + 18 }, DOOR_1_2, toPos];
-      }
+      if (fromRoom === 1 && toRoom === 3) return [DOOR_1_3, { x: DOOR_1_3.x, y: ROOM_BOUNDS[3].y + 18 }, toPos];
+      if (fromRoom === 3 && toRoom === 1) return [{ x: DOOR_1_3.x, y: ROOM_BOUNDS[3].y + 18 }, DOOR_1_3, toPos];
+      if (fromRoom === 1 && toRoom === 2) return [DOOR_1_2, { x: DOOR_1_2.x, y: ROOM_BOUNDS[2].y + 18 }, toPos];
+      if (fromRoom === 2 && toRoom === 1) return [{ x: DOOR_1_2.x, y: ROOM_BOUNDS[2].y + 18 }, DOOR_1_2, toPos];
       if (fromRoom === 3 && toRoom === 2) {
-        return [
-          { x: ROOM_BOUNDS[3].x + ROOM_BOUNDS[3].w - 14, y: DOOR_CENTER_2_3.y },
-          DOOR_CENTER_2_3,
-          { x: ROOM_BOUNDS[2].x + 14, y: DOOR_CENTER_2_3.y },
-          toPos
-        ];
+        return [{ x: ROOM_BOUNDS[3].x + ROOM_BOUNDS[3].w - 14, y: DOOR_CENTER_2_3.y }, DOOR_CENTER_2_3, { x: ROOM_BOUNDS[2].x + 14, y: DOOR_CENTER_2_3.y }, toPos];
       }
       if (fromRoom === 2 && toRoom === 3) {
-        return [
-          { x: ROOM_BOUNDS[2].x + 14, y: DOOR_CENTER_2_3.y },
-          DOOR_CENTER_2_3,
-          { x: ROOM_BOUNDS[3].x + ROOM_BOUNDS[3].w - 14, y: DOOR_CENTER_2_3.y },
-          toPos
-        ];
+        return [{ x: ROOM_BOUNDS[2].x + 14, y: DOOR_CENTER_2_3.y }, DOOR_CENTER_2_3, { x: ROOM_BOUNDS[3].x + ROOM_BOUNDS[3].w - 14, y: DOOR_CENTER_2_3.y }, toPos];
       }
       return [toPos];
     }
@@ -788,12 +839,8 @@
         const hasY = typeof e.y === 'number' && Number.isFinite(e.y);
         const isPixel = (hasX && e.x > 100) || (hasY && e.y > 100);
 
-        const baseX = hasX
-          ? (isPixel ? e.x : b.x + 20 + (Math.max(0, Math.min(100, e.x)) / 100) * (b.w - 40))
-          : fallbackX;
-        const baseY = hasY
-          ? (isPixel ? e.y : b.y + 20 + (Math.max(0, Math.min(100, e.y)) / 100) * (b.h - 40))
-          : fallbackY;
+        const baseX = hasX ? (isPixel ? e.x : b.x + 20 + (Math.max(0, Math.min(100, e.x)) / 100) * (b.w - 40)) : fallbackX;
+        const baseY = hasY ? (isPixel ? e.y : b.y + 20 + (Math.max(0, Math.min(100, e.y)) / 100) * (b.h - 40)) : fallbackY;
 
         const pt = prev ? clampToRoom(room, prev.x, prev.y) : clampToRoom(room, baseX, baseY);
         return { id: e.id ?? `enemy_${i}`, room, data: e, x: pt.x, y: pt.y };
@@ -834,57 +881,35 @@
       const helmetColor = isEnemy ? '#ff3b42' : color;
 
       const pack = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-      pack.setAttribute('x', -10);
-      pack.setAttribute('y', -5);
-      pack.setAttribute('width', 5);
-      pack.setAttribute('height', 10);
-      pack.setAttribute('rx', 2);
-      pack.setAttribute('fill', '#1f2937');
+      pack.setAttribute('x', -10); pack.setAttribute('y', -5); pack.setAttribute('width', 5); pack.setAttribute('height', 10);
+      pack.setAttribute('rx', 2); pack.setAttribute('fill', '#1f2937');
       g.appendChild(pack);
 
       const shoulders = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-      shoulders.setAttribute('x', -7);
-      shoulders.setAttribute('y', -9);
-      shoulders.setAttribute('width', 14);
-      shoulders.setAttribute('height', 18);
-      shoulders.setAttribute('rx', 5.5);
-      shoulders.setAttribute('fill', vestColor);
+      shoulders.setAttribute('x', -7); shoulders.setAttribute('y', -9); shoulders.setAttribute('width', 14); shoulders.setAttribute('height', 18);
+      shoulders.setAttribute('rx', 5.5); shoulders.setAttribute('fill', vestColor);
       shoulders.setAttribute('stroke', isMe ? '#38bdf8' : '#ffffff');
       shoulders.setAttribute('stroke-width', isMe ? '2.2' : '1.4');
       g.appendChild(shoulders);
 
       const rifleBody = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-      rifleBody.setAttribute('x', 2);
-      rifleBody.setAttribute('y', 2.2);
-      rifleBody.setAttribute('width', 12);
-      rifleBody.setAttribute('height', 3.2);
-      rifleBody.setAttribute('rx', 1);
-      rifleBody.setAttribute('fill', '#0f172a');
+      rifleBody.setAttribute('x', 2); rifleBody.setAttribute('y', 2.2); rifleBody.setAttribute('width', 12); rifleBody.setAttribute('height', 3.2);
+      rifleBody.setAttribute('rx', 1); rifleBody.setAttribute('fill', '#0f172a');
       g.appendChild(rifleBody);
 
       const muzzle = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-      muzzle.setAttribute('x', 13);
-      muzzle.setAttribute('y', 2.6);
-      muzzle.setAttribute('width', 3);
-      muzzle.setAttribute('height', 2.4);
+      muzzle.setAttribute('x', 13); muzzle.setAttribute('y', 2.6); muzzle.setAttribute('width', 3); muzzle.setAttribute('height', 2.4);
       muzzle.setAttribute('fill', isEnemy ? '#ff6b72' : '#38bdf8');
       g.appendChild(muzzle);
 
       const helmet = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-      helmet.setAttribute('cx', 0);
-      helmet.setAttribute('cy', 0);
-      helmet.setAttribute('r', 5.8);
-      helmet.setAttribute('fill', helmetColor);
-      helmet.setAttribute('stroke', '#070b10');
-      helmet.setAttribute('stroke-width', '1.6');
+      helmet.setAttribute('cx', 0); helmet.setAttribute('cy', 0); helmet.setAttribute('r', 5.8);
+      helmet.setAttribute('fill', helmetColor); helmet.setAttribute('stroke', '#070b10'); helmet.setAttribute('stroke-width', '1.6');
       g.appendChild(helmet);
 
       const visor = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      visor.setAttribute('d', 'M 2.5 -3.6 Q 6.4 0 2.5 3.6');
-      visor.setAttribute('fill', 'none');
-      visor.setAttribute('stroke', isEnemy ? '#ffe4e6' : '#e0f2fe');
-      visor.setAttribute('stroke-width', '1.6');
-      visor.setAttribute('stroke-linecap', 'round');
+      visor.setAttribute('d', 'M 2.5 -3.6 Q 6.4 0 2.5 3.6'); visor.setAttribute('fill', 'none');
+      visor.setAttribute('stroke', isEnemy ? '#ffe4e6' : '#e0f2fe'); visor.setAttribute('stroke-width', '1.6'); visor.setAttribute('stroke-linecap', 'round');
       g.appendChild(visor);
 
       return g;
@@ -896,19 +921,12 @@
       if (!assistMarker) return;
       const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
       const ping = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-      ping.setAttribute('cx', assistMarker.x);
-      ping.setAttribute('cy', assistMarker.y);
-      ping.setAttribute('class', 'sos-ping');
+      ping.setAttribute('cx', assistMarker.x); ping.setAttribute('cy', assistMarker.y); ping.setAttribute('class', 'sos-ping');
       const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-      txt.setAttribute('x', assistMarker.x);
-      txt.setAttribute('y', assistMarker.y - 14);
-      txt.setAttribute('text-anchor', 'middle');
-      txt.setAttribute('fill', '#f59e0b');
-      txt.setAttribute('font-size', '10');
-      txt.setAttribute('font-weight', '800');
-      txt.textContent = 'SOS';
-      g.appendChild(ping);
-      g.appendChild(txt);
+      txt.setAttribute('x', assistMarker.x); txt.setAttribute('y', assistMarker.y - 14);
+      txt.setAttribute('text-anchor', 'middle'); txt.setAttribute('fill', '#f59e0b');
+      txt.setAttribute('font-size', '10'); txt.setAttribute('font-weight', '800'); txt.textContent = 'SOS';
+      g.appendChild(ping); g.appendChild(txt);
       layer.appendChild(g);
     }
 
@@ -950,8 +968,8 @@
           return;
         }
         if (msg.type === 'state') {
-          const prevEnemies = state && state.enemies ? state.enemies : [];
-          const nextEnemies = msg.state && msg.state.enemies ? msg.state.enemies : [];
+          const prevEnemies = state && Array.isArray(state.enemies) ? state.enemies : [];
+          const nextEnemies = msg.state && Array.isArray(msg.state.enemies) ? msg.state.enemies : [];
           const nextIds = new Set(nextEnemies.map((en) => en.id));
 
           prevEnemies.forEach((en) => {
@@ -961,10 +979,14 @@
             }
           });
 
-          state = msg.state;
-          if (state && state.assistMarker !== undefined) {
-            assistMarker = state.assistMarker;
+          const prevRoom = state ? Number(state.enemyRoom || 0) : 0;
+          const nextRoom = msg.state ? Number(msg.state.enemyRoom || 0) : 0;
+          if (prevEnemies.length > 0 && prevRoom && nextRoom && prevRoom !== nextRoom) {
+            triggerClearWave(prevRoom);
           }
+
+          state = msg.state;
+          if (state && state.assistMarker !== undefined) assistMarker = state.assistMarker;
           syncPlayerTargets();
           render();
           ensureLoop();
@@ -980,9 +1002,7 @@
     });
 
     function send(data) {
-      if (ws && ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify(data));
-      }
+      if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(data));
     }
 
     function setPlayerCount() {
@@ -993,10 +1013,7 @@
       const name = document.getElementById('playerName').value.trim() || 'Агент';
       myName = name;
       localStorage.setItem('house_player_name', name);
-      if (!selectedColor) {
-        alert('Выбери цвет маркера!');
-        return;
-      }
+      if (!selectedColor) { alert('Выбери цвет маркера!'); return; }
       send({ type: 'join_player', id: myId, name, color: selectedColor });
     }
 
@@ -1031,19 +1048,11 @@
         const now = performance.now();
         const waypoints = buildWallSafePath(fromPos, room, target);
         const first = waypoints.shift();
-        anim.room = room;
-        anim.targetRoom = room;
-        anim.targetX = target.x;
-        anim.targetY = target.y;
-        anim.queue = waypoints;
-        anim.segFrom = fromPos;
-        anim.segTo = first;
-        anim.segStart = now;
+        anim.room = room; anim.targetRoom = room; anim.targetX = target.x; anim.targetY = target.y;
+        anim.queue = waypoints; anim.segFrom = fromPos; anim.segTo = first; anim.segStart = now;
         const segDist = Math.hypot(first.x - fromPos.x, first.y - fromPos.y);
         anim.segDuration = Math.max(190, Math.min(460, segDist * 4.0));
-        if (segDist > 1) {
-          anim.angle = (Math.atan2(first.y - fromPos.y, first.x - fromPos.x) * 180) / Math.PI;
-        }
+        if (segDist > 1) anim.angle = (Math.atan2(first.y - fromPos.y, first.x - fromPos.x) * 180) / Math.PI;
         ensureLoop();
       }
     }
@@ -1073,10 +1082,7 @@
     }
 
     function syncPlayerTargets() {
-      if (!state || state.phase === 'lobby') {
-        playerAnim.clear();
-        return;
-      }
+      if (!state || state.phase === 'lobby') { playerAnim.clear(); return; }
       const grouped = { 1: [], 2: [], 3: [] };
       state.players.forEach((p) => (grouped[p.room] || grouped[1]).push(p));
 
@@ -1089,44 +1095,24 @@
           const existing = playerAnim.get(p.id);
           if (!existing) {
             playerAnim.set(p.id, {
-              room: r,
-              targetRoom: r,
-              targetX: target.x,
-              targetY: target.y,
-              x: target.x,
-              y: target.y,
-              angle: typeof p.angle === 'number' ? p.angle : 0,
-              queue: [],
-              segStart: now,
-              segFrom: { x: target.x, y: target.y },
-              segTo: { x: target.x, y: target.y },
-              segDuration: 1,
-              bobPhase: 0
+              room: r, targetRoom: r, targetX: target.x, targetY: target.y,
+              x: target.x, y: target.y, angle: typeof p.angle === 'number' ? p.angle : 0,
+              queue: [], segStart: now, segFrom: { x: target.x, y: target.y }, segTo: { x: target.x, y: target.y },
+              segDuration: 1, bobPhase: 0
             });
             return;
           }
 
-          const targetChanged =
-            existing.targetRoom !== r ||
-            Math.hypot(existing.targetX - target.x, existing.targetY - target.y) > 1.5;
-
+          const targetChanged = existing.targetRoom !== r || Math.hypot(existing.targetX - target.x, existing.targetY - target.y) > 1.5;
           if (targetChanged) {
             const currentPos = { x: existing.x, y: existing.y };
             const waypoints = buildWallSafePath(currentPos, r, target);
             const first = waypoints.shift();
-            existing.room = r;
-            existing.targetRoom = r;
-            existing.targetX = target.x;
-            existing.targetY = target.y;
-            existing.queue = waypoints;
-            existing.segFrom = currentPos;
-            existing.segTo = first;
-            existing.segStart = now;
+            existing.room = r; existing.targetRoom = r; existing.targetX = target.x; existing.targetY = target.y;
+            existing.queue = waypoints; existing.segFrom = currentPos; existing.segTo = first; existing.segStart = now;
             const dist = Math.hypot(first.x - currentPos.x, first.y - currentPos.y);
             existing.segDuration = Math.max(190, Math.min(460, dist * 4.0));
-            if (dist > 1) {
-              existing.angle = (Math.atan2(first.y - currentPos.y, first.x - currentPos.x) * 180) / Math.PI;
-            }
+            if (dist > 1) existing.angle = (Math.atan2(first.y - currentPos.y, first.x - currentPos.x) * 180) / Math.PI;
           }
         });
       });
@@ -1147,14 +1133,10 @@
 
           if (t >= 1 && anim.queue.length > 0) {
             const nextPt = anim.queue.shift();
-            anim.segFrom = { x: anim.x, y: anim.y };
-            anim.segTo = nextPt;
-            anim.segStart = now;
+            anim.segFrom = { x: anim.x, y: anim.y }; anim.segTo = nextPt; anim.segStart = now;
             const dist = Math.hypot(nextPt.x - anim.segFrom.x, nextPt.y - anim.segFrom.y);
             anim.segDuration = Math.max(180, Math.min(420, dist * 4.0));
-            if (dist > 1) {
-              anim.angle = (Math.atan2(nextPt.y - anim.segFrom.y, nextPt.x - anim.segFrom.x) * 180) / Math.PI;
-            }
+            if (dist > 1) anim.angle = (Math.atan2(nextPt.y - anim.segFrom.y, nextPt.x - anim.segFrom.x) * 180) / Math.PI;
             active = true;
           } else if (t < 1) {
             active = true;
@@ -1162,20 +1144,19 @@
         });
 
         for (let i = dyingEnemies.length - 1; i >= 0; i--) {
-          if (now - dyingEnemies[i].start >= dyingEnemies[i].duration) {
-            dyingEnemies.splice(i, 1);
-          } else {
-            active = true;
-          }
+          if (now - dyingEnemies[i].start >= dyingEnemies[i].duration) dyingEnemies.splice(i, 1);
+          else active = true;
+        }
+
+        for (let i = clearWaves.length - 1; i >= 0; i--) {
+          if (now - clearWaves[i].start >= clearWaves[i].duration) clearWaves.splice(i, 1);
+          else active = true;
         }
 
         renderDynamicLayers(now);
 
-        if (active) {
-          rafId = requestAnimationFrame(tick);
-        } else {
-          rafId = null;
-        }
+        if (active) rafId = requestAnimationFrame(tick);
+        else rafId = null;
       };
       rafId = requestAnimationFrame(tick);
     }
@@ -1185,54 +1166,65 @@
 
       const effectsLayer = document.getElementById('effectsLayer');
       effectsLayer.innerHTML = '';
+
+      // Зелёная волна зачистки сектора
+      clearWaves.forEach((w) => {
+        const p = Math.min(1, (now - w.start) / w.duration);
+        const alpha = Math.max(0, 1 - p);
+        const fillRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        fillRect.setAttribute('x', w.rect.x + 2);
+        fillRect.setAttribute('y', w.rect.y + 2);
+        fillRect.setAttribute('width', w.rect.w - 4);
+        fillRect.setAttribute('height', w.rect.h - 4);
+        fillRect.setAttribute('fill', '#22c55e');
+        fillRect.setAttribute('opacity', String(alpha * 0.34));
+        effectsLayer.appendChild(fillRect);
+
+        const inset = p * 28;
+        const ringRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        ringRect.setAttribute('x', w.rect.x + inset);
+        ringRect.setAttribute('y', w.rect.y + inset);
+        ringRect.setAttribute('width', Math.max(10, w.rect.w - inset * 2));
+        ringRect.setAttribute('height', Math.max(10, w.rect.h - inset * 2));
+        ringRect.setAttribute('fill', 'none');
+        ringRect.setAttribute('stroke', '#4ade80');
+        ringRect.setAttribute('stroke-width', String(Math.max(1, 5 * (1 - p))));
+        ringRect.setAttribute('opacity', String(alpha));
+        effectsLayer.appendChild(ringRect);
+      });
+
       dyingEnemies.forEach((d) => {
         const p = Math.min(1, (now - d.start) / d.duration);
         const alpha = p < 0.2 ? 1 : Math.max(0, 1 - (p - 0.2) / 0.8);
         const yLift = -4 - p * 22;
 
-        // Контрастная тёмная подложка, чтобы не терялось на красной комнате
         const shadow = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-        shadow.setAttribute('cx', d.cx);
-        shadow.setAttribute('cy', d.cy + yLift);
-        shadow.setAttribute('r', String(14 + p * 8));
-        shadow.setAttribute('fill', '#05090e');
-        shadow.setAttribute('stroke', '#fde047');
-        shadow.setAttribute('stroke-width', '2');
+        shadow.setAttribute('cx', d.cx); shadow.setAttribute('cy', d.cy + yLift); shadow.setAttribute('r', String(14 + p * 8));
+        shadow.setAttribute('fill', '#05090e'); shadow.setAttribute('stroke', '#fde047'); shadow.setAttribute('stroke-width', '2');
         shadow.setAttribute('opacity', String(alpha * 0.92));
         effectsLayer.appendChild(shadow);
 
         const flash = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-        flash.setAttribute('cx', d.cx);
-        flash.setAttribute('cy', d.cy);
-        flash.setAttribute('r', String(12 + p * 24));
-        flash.setAttribute('fill', 'none');
-        flash.setAttribute('stroke', '#ffffff');
+        flash.setAttribute('cx', d.cx); flash.setAttribute('cy', d.cy); flash.setAttribute('r', String(12 + p * 24));
+        flash.setAttribute('fill', 'none'); flash.setAttribute('stroke', '#ffffff');
         flash.setAttribute('stroke-width', String(Math.max(0.6, 3 * (1 - p))));
         flash.setAttribute('opacity', String(Math.max(0, 1 - p * 1.25)));
         effectsLayer.appendChild(flash);
 
-        // Искры по 4 направлениям
         for (let k = 0; k < 4; k++) {
           const ang = (k * Math.PI) / 2 + p * 0.7;
           const sx = d.cx + Math.cos(ang) * (10 + p * 18);
           const sy = d.cy + yLift + Math.sin(ang) * (10 + p * 18);
           const spark = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-          spark.setAttribute('cx', sx);
-          spark.setAttribute('cy', sy);
-          spark.setAttribute('r', String(Math.max(1, 3.2 * (1 - p))));
-          spark.setAttribute('fill', '#fde047');
-          spark.setAttribute('opacity', String(alpha));
+          spark.setAttribute('cx', sx); spark.setAttribute('cy', sy); spark.setAttribute('r', String(Math.max(1, 3.2 * (1 - p))));
+          spark.setAttribute('fill', '#fde047'); spark.setAttribute('opacity', String(alpha));
           effectsLayer.appendChild(spark);
         }
 
         const skull = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-        const scale = 1.0 + p * 0.45;
-        skull.setAttribute('x', d.cx);
-        skull.setAttribute('y', d.cy + yLift + 6);
-        skull.setAttribute('text-anchor', 'middle');
-        skull.setAttribute('font-size', String(Math.round(19 * scale)));
-        skull.setAttribute('opacity', String(alpha));
-        skull.textContent = '☠';
+        skull.setAttribute('x', d.cx); skull.setAttribute('y', d.cy + yLift + 6);
+        skull.setAttribute('text-anchor', 'middle'); skull.setAttribute('font-size', String(Math.round(19 * (1.0 + p * 0.45))));
+        skull.setAttribute('opacity', String(alpha)); skull.textContent = '☠';
         effectsLayer.appendChild(skull);
       });
 
@@ -1251,10 +1243,7 @@
 
         if (isMe) {
           const ring = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-          ring.setAttribute('cx', 0);
-          ring.setAttribute('cy', 0);
-          ring.setAttribute('r', 15);
-          ring.setAttribute('class', 'player-ring');
+          ring.setAttribute('cx', 0); ring.setAttribute('cy', 0); ring.setAttribute('r', 15); ring.setAttribute('class', 'player-ring');
           g.appendChild(ring);
         }
 
@@ -1281,18 +1270,13 @@
         COLORS.forEach((c) => {
           const btn = document.createElement('button');
           btn.className = 'color-btn' + (selectedColor === c.id ? ' selected' : '');
-          btn.style.background = c.id;
-          btn.textContent = c.name;
+          btn.style.background = c.id; btn.textContent = c.name;
           btn.disabled = taken.includes(c.id) && selectedColor !== c.id;
-          btn.onclick = () => {
-            selectedColor = c.id;
-            render();
-          };
+          btn.onclick = () => { selectedColor = c.id; render(); };
           grid.appendChild(btn);
         });
 
-        const lp = document.getElementById('lobbyPlayers');
-        lp.innerHTML = state.players
+        document.getElementById('lobbyPlayers').innerHTML = state.players
           .map((p) => `<span class="badge"><span class="dot" style="background:${p.color}"></span>${p.name}</span>`)
           .join('');
       } else {
@@ -1343,23 +1327,14 @@
             inner.setAttribute('class', 'enemy-inner');
 
             const pulse = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-            pulse.setAttribute('cx', 0);
-            pulse.setAttribute('cy', 0);
-            pulse.setAttribute('r', 13);
-            pulse.setAttribute('class', 'enemy-pulse');
+            pulse.setAttribute('cx', 0); pulse.setAttribute('cy', 0); pulse.setAttribute('r', 13); pulse.setAttribute('class', 'enemy-pulse');
 
             const halo = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-            halo.setAttribute('cx', 0);
-            halo.setAttribute('cy', 0);
-            halo.setAttribute('r', 12);
-            halo.setAttribute('fill', 'rgba(215, 25, 32, 0.35)');
-            halo.setAttribute('stroke', '#ff6b72');
-            halo.setAttribute('stroke-width', '1.6');
+            halo.setAttribute('cx', 0); halo.setAttribute('cy', 0); halo.setAttribute('r', 12);
+            halo.setAttribute('fill', 'rgba(215, 25, 32, 0.35)'); halo.setAttribute('stroke', '#ff6b72'); halo.setAttribute('stroke-width', '1.6');
 
             const faceAngle = ((idx * 137) % 360) - 180;
-            inner.appendChild(pulse);
-            inner.appendChild(halo);
-            inner.appendChild(createSoldierSvg('#D71920', faceAngle, true, false));
+            inner.appendChild(pulse); inner.appendChild(halo); inner.appendChild(createSoldierSvg('#D71920', faceAngle, true, false));
             g.appendChild(inner);
             enemiesLayer.appendChild(g);
           });
@@ -1368,12 +1343,8 @@
         renderAssistMarker();
         renderDynamicLayers(performance.now());
 
-        const gp = document.getElementById('gamePlayers');
-        gp.innerHTML = state.players
-          .map(
-            (p) =>
-              `<span class="badge"><span class="dot" style="background:${p.color}"></span>${p.name} · К${p.room}</span>`
-          )
+        document.getElementById('gamePlayers').innerHTML = state.players
+          .map((p) => `<span class="badge"><span class="dot" style="background:${p.color}"></span>${p.name} · К${p.room}</span>`)
           .join('');
       }
     }
