@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Карта дома</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #ffffff;
+      color: #111111;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .container { width: 100%; max-width: 480px; }
+    h1 { font-size: 20px; margin: 0 0 12px; display: flex; justify-content: space-between; align-items: center; }
+    .status-dot { width: 10px; height: 10px; border-radius: 50%; background: #ccc; display: inline-block; }
+    .status-dot.online { background: #16a34a; }
+    .card { border: 1.5px solid #111; border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+    label { font-size: 14px; font-weight: 600; display: block; margin-bottom: 6px; }
+    input[type="text"], select {
+      width: 100%; padding: 12px; font-size: 16px; border: 1.5px solid #111;
+      border-radius: 8px; margin-bottom: 12px; background: #fff;
+    }
+    .colors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .color-btn {
+      padding: 12px 6px; border: 2px solid transparent; border-radius: 8px;
+      color: #fff; font-weight: 600; font-size: 13px; cursor: pointer;
+    }
+    .color-btn.selected { border-color: #111; transform: scale(1.03); }
+    .color-btn:disabled { opacity: 0.25; cursor: not-allowed; }
+    button.primary {
+      width: 100%; padding: 14px; background: #111; color: #fff;
+      border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer;
+    }
+    button.danger {
+      width: 100%; padding: 10px; background: #fff; color: #D71920;
+      border: 1.5px solid #D71920; border-radius: 8px; font-size: 14px; font-weight: 600;
+      cursor: pointer; margin-top: 8px;
+    }
+    .players-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px;
+      border: 1px solid #ddd; border-radius: 20px; font-size: 13px; font-weight: 600;
+    }
+    .dot { width: 12px; height: 12px; border-radius: 50%; }
+    .map-wrap {
+      width: 100%; border: 2px solid #111; border-radius: 6px;
+      overflow: hidden; background: #fff; margin-bottom: 12px; touch-action: manipulation;
+    }
+    svg { width: 100%; height: auto; display: block; }
+    .room-area { fill: #fff; transition: fill 0.15s; cursor: pointer; }
+    .room-area.has-enemies { fill: #fff1f1; }
+    .room-label { font-size: 14px; font-weight: 700; fill: #111; pointer-events: none; }
+    .enemy-dot { cursor: pointer; }
+    .hint { font-size: 13px; color: #555; margin-bottom: 10px; line-height: 1.4; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>
+      <span>Карта дома</span>
+      <span id="connStatus" class="status-dot" title="Статус подключения"></span>
+    </h1>
+
+    <div id="lobbyView" class="card">
+      <label for="playerCount">Сколько всего игроков (Админ):</label>
+      <select id="playerCount" onchange="setPlayerCount()">
+        <option value="1">1 игрок</option>
+        <option value="2">2 игрока</option>
+        <option value="3">3 игрока</option>
+        <option value="4" selected>4 игрока</option>
+        <option value="5">5 игроков</option>
+        <option value="6">6 игроков</option>
+      </select>
+
+      <label for="playerName">Твоё имя:</label>
+      <input id="playerName" type="text" placeholder="Например: Артём" maxlength="14" />
+
+      <label>Выбери цвет:</label>
+      <div class="colors" id="colorGrid"></div>
+
+      <button class="primary" id="joinBtn" onclick="joinGame()">Войти в игру</button>
+
+      <div style="margin-top: 14px;">
+        <label>В лобби (<span id="joinedCount">0</span>/<span id="totalCount">4</span>):</label>
+        <div class="players-list" id="lobbyPlayers"></div>
+      </div>
+
+      <button class="primary" style="margin-top: 14px; background: #D71920;" onclick="startGame()">Начать игру</button>
+    </div>
+
+    <div id="gameView" class="hidden">
+      <div class="hint" id="gameHint">Нажми на комнату, чтобы перейти туда. Красные кружки — враги, нажимай на них, чтобы убрать.</div>
+
+      <div class="map-wrap">
+        <svg id="houseMap" viewBox="0 0 400 280">
+          <rect class="room-area" id="room1" x="2" y="2" width="396" height="136" onclick="moveMe(1)" />
+          <rect class="room-area" id="room3" x="2" y="140" width="197" height="138" onclick="moveMe(3)" />
+          <rect class="room-area" id="room2" x="201" y="140" width="197" height="138" onclick="moveMe(2)" />
+
+          <line x1="2" y1="139" x2="115" y2="139" stroke="#111" stroke-width="4" />
+          <line x1="175" y1="139" x2="265" y2="139" stroke="#111" stroke-width="4" />
+          <line x1="325" y1="139" x2="398" y2="139" stroke="#111" stroke-width="4" />
+          <line x1="200" y1="190" x2="200" y2="278" stroke="#111" stroke-width="4" />
+
+          <path d="M115 139 Q125 162 145 142" fill="none" stroke="#111" stroke-width="1.5" />
+          <path d="M175 139 Q165 162 145 142" fill="none" stroke="#111" stroke-width="1.5" />
+          <path d="M265 139 Q275 162 295 142" fill="none" stroke="#111" stroke-width="1.5" />
+          <path d="M325 139 Q315 162 295 142" fill="none" stroke="#111" stroke-width="1.5" />
+
+          <text class="room-label" x="14" y="24">Комната 1</text>
+          <text class="room-label" x="212" y="166">Комната 2</text>
+          <text class="room-label" x="14" y="166">Комната 3</text>
+
+          <g id="enemiesLayer"></g>
+          <g id="playersLayer"></g>
+        </svg>
+      </div>
+
+      <div class="card">
+        <label>Отряд:</label>
+        <div class="players-list" id="gamePlayers"></div>
+        <button class="danger" onclick="resetGame()">Сбросить игру в лобби</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const COLORS = [
+      { id: '#2563eb', name: 'Синий' },
+      { id: '#16a34a', name: 'Зелёный' },
+      { id: '#eab308', name: 'Жёлтый' },
+      { id: '#f97316', name: 'Оранжевый' },
+      { id: '#9333ea', name: 'Фиолетовый' },
+      { id: '#ec4899', name: 'Розовый' }
+    ];
+
+    const myId = localStorage.getItem('house_player_id') || ('p_' + Math.random().toString(36).slice(2, 9));
+    localStorage.setItem('house_player_id', myId);
+
+    let selectedColor = null;
+    let state = null;
+    let ws;
+
+    const ROOM_BOUNDS = {
+      1: { x: 20, y: 38, w: 360, h: 85 },
+      2: { x: 215, y: 175, w: 170, h: 88 },
+      3: { x: 18, y: 175, w: 170, h: 88 }
+    };
+
+    function connect() {
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      ws = new WebSocket(`${proto}//${location.host}`);
+      ws.onopen = () => document.getElementById('connStatus').classList.add('online');
+      ws.onclose = () => {
+        document.getElementById('connStatus').classList.remove('online');
+        setTimeout(connect, 2000);
+      };
+      ws.onmessage = (e) => {
+        const msg = JSON.parse(e.data);
+        if (msg.type === 'state') {
+          state = msg.state;
+          render();
+        }
+      };
+    }
+
+    function send(data) {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify(data));
+      }
+    }
+
+    function setPlayerCount() {
+      send({ type: 'set_player_count', count: document.getElementById('playerCount').value });
+    }
+
+    function joinGame() {
+      const name = document.getElementById('playerName').value.trim() || 'Боец';
+      if (!selectedColor) {
+        alert('Выбери цвет!');
+        return;
+      }
+      send({ type: 'join_player', id: myId, name, color: selectedColor });
+    }
+
+    function startGame() {
+      send({ type: 'start_game' });
+    }
+
+    function moveMe(room) {
+      send({ type: 'move_player', id: myId, room });
+    }
+
+    function killEnemy(enemyId, event) {
+      event.stopPropagation();
+      send({ type: 'kill_enemy', enemyId });
+    }
+
+    function resetGame() {
+      if (confirm('Вернуть всех в лобби?')) send({ type: 'reset_game' });
+    }
+
+    function render() {
+      if (!state) return;
+      const isLobby = state.phase === 'lobby';
+      document.getElementById('lobbyView').classList.toggle('hidden', !isLobby);
+      document.getElementById('gameView').classList.toggle('hidden', isLobby);
+
+      if (isLobby) {
+        document.getElementById('playerCount').value = state.playerCount;
+        document.getElementById('totalCount').textContent = state.playerCount;
+        document.getElementById('joinedCount').textContent = state.players.length;
+
+        const taken = state.players.map((p) => p.color);
+        const grid = document.getElementById('colorGrid');
+        grid.innerHTML = '';
+        COLORS.forEach((c) => {
+          const btn = document.createElement('button');
+          btn.className = 'color-btn' + (selectedColor === c.id ? ' selected' : '');
+          btn.style.background = c.id;
+          btn.textContent = c.name;
+          btn.disabled = taken.includes(c.id) && selectedColor !== c.id;
+          btn.onclick = () => {
+            selectedColor = c.id;
+            render();
+          };
+          grid.appendChild(btn);
+        });
+
+        const lp = document.getElementById('lobbyPlayers');
+        lp.innerHTML = state.players
+          .map((p) => `<span class="badge"><span class="dot" style="background:${p.color}"></span>${p.name}</span>`)
+          .join('');
+      } else {
+        [1, 2, 3].forEach((r) => {
+          document.getElementById('room' + r).classList.toggle('has-enemies', state.enemyRoom === r);
+        });
+
+        const enemiesLayer = document.getElementById('enemiesLayer');
+        enemiesLayer.innerHTML = '';
+        if (state.enemyRoom && state.enemies.length) {
+          const b = ROOM_BOUNDS[state.enemyRoom];
+          state.enemies.forEach((e) => {
+            const cx = b.x + (e.x / 100) * b.w;
+            const cy = b.y + (e.y / 100) * b.h;
+            const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            circle.setAttribute('cx', cx);
+            circle.setAttribute('cy', cy);
+            circle.setAttribute('r', 12);
+            circle.setAttribute('fill', '#D71920');
+            circle.setAttribute('class', 'enemy-dot');
+            circle.onclick = (ev) => killEnemy(e.id, ev);
+            enemiesLayer.appendChild(circle);
+          });
+        }
+
+        const playersLayer = document.getElementById('playersLayer');
+        playersLayer.innerHTML = '';
+        const grouped = { 1: [], 2: [], 3: [] };
+        state.players.forEach((p) => (grouped[p.room] || grouped[1]).push(p));
+
+        [1, 2, 3].forEach((r) => {
+          const b = ROOM_BOUNDS[r];
+          grouped[r].forEach((p, idx) => {
+            const cx = b.x + 18 + idx * 28;
+            const cy = b.y + b.h - 14;
+            const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            circle.setAttribute('cx', cx);
+            circle.setAttribute('cy', cy);
+            circle.setAttribute('r', 10);
+            circle.setAttribute('fill', p.color);
+            circle.setAttribute('stroke', p.id === myId ? '#111' : '#fff');
+            circle.setAttribute('stroke-width', p.id === myId ? '3' : '1.5');
+            playersLayer.appendChild(circle);
+          });
+        });
+
+        const gp = document.getElementById('gamePlayers');
+        gp.innerHTML = state.players
+          .map(
+            (p) =>
+              `<span class="badge"><span class="dot" style="background:${p.color}"></span>${p.name} · К${p.room}</span>`
+          )
+          .join('');
+      }
+    }
+
+    connect();
+  </script>
+</body>
+</html>
