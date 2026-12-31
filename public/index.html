@@ -316,11 +316,26 @@
       pointer-events: none;
     }
 
+    .door-swing {
+      fill: none;
+      stroke: #374151;
+      stroke-width: 1.25;
+      stroke-dasharray: 3 2.5;
+      pointer-events: none;
+    }
+
+    .door-leaf {
+      stroke: #111111;
+      stroke-width: 3;
+      stroke-linecap: round;
+      pointer-events: none;
+    }
+
     .enemy-group {
       cursor: pointer;
       transform-box: fill-box;
       transform-origin: center;
-      animation: enemySpawn 0.3s var(--ease) both;
+      animation: enemySpawn 0.32s var(--ease) both;
     }
 
     .enemy-pulse {
@@ -343,8 +358,31 @@
       100% { transform: scale(1.95); opacity: 0; }
     }
 
+    .death-skull {
+      pointer-events: none;
+      animation: skullEvaporate 0.92s var(--ease) forwards;
+    }
+
+    .death-flash {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 2.5;
+      pointer-events: none;
+      animation: flashFade 0.55s var(--ease) forwards;
+    }
+
+    @keyframes flashFade {
+      0% { opacity: 0.95; transform: scale(0.7); }
+      100% { opacity: 0; transform: scale(2.1); }
+    }
+
+    @keyframes skullEvaporate {
+      0% { opacity: 1; transform: translateY(0px) scale(0.85); }
+      30% { opacity: 1; transform: translateY(-7px) scale(1.18); }
+      100% { opacity: 0; transform: translateY(-28px) scale(1.45); }
+    }
+
     .player-group {
-      transition: transform 0.38s var(--ease);
       pointer-events: none;
     }
 
@@ -353,14 +391,12 @@
       stroke: var(--ink);
       stroke-width: 2;
       opacity: 0.45;
-      transform-box: fill-box;
-      transform-origin: center;
       animation: mePulse 1.8s ease-in-out infinite;
     }
 
     @keyframes mePulse {
-      0%, 100% { transform: scale(1); opacity: 0.55; }
-      50% { transform: scale(1.35); opacity: 0.1; }
+      0%, 100% { opacity: 0.55; }
+      50% { opacity: 0.12; }
     }
 
     .hidden { display: none; }
@@ -408,10 +444,10 @@
 
     <div id="gameView" class="hidden">
       <div class="hud-bar">
-        <span id="activeRoomLabel">Сектор: Комната 1</span>
-        <span id="threatPill" class="threat-pill">Угроз нет</span>
+        <span id="activeRoomLabel">База: Комната 1</span>
+        <span id="threatPill" class="threat-pill">Сектор чист</span>
       </div>
-      <div class="hint" id="gameHint">Нажми на комнату, чтобы перейти туда. Красные метки — враги, нажимай на них, чтобы зачистить сектор.</div>
+      <div class="hint" id="gameHint">Нажми на комнату — боец пройдёт туда через дверь. Красные метки — враги, нажимай на них для зачистки.</div>
 
       <div class="map-wrap">
         <svg id="houseMap" viewBox="0 0 400 280">
@@ -436,28 +472,34 @@
 
           <rect x="2" y="2" width="396" height="276" fill="none" stroke="#111" stroke-width="4" pointer-events="none" />
 
+          <!-- Стены с проёмами -->
           <line x1="2" y1="139" x2="115" y2="139" stroke="#111" stroke-width="5" />
-          <line x1="175" y1="139" x2="265" y2="139" stroke="#111" stroke-width="5" />
-          <line x1="325" y1="139" x2="398" y2="139" stroke="#111" stroke-width="5" />
-          <line x1="200" y1="190" x2="200" y2="278" stroke="#111" stroke-width="5" />
+          <line x1="163" y1="139" x2="265" y2="139" stroke="#111" stroke-width="5" />
+          <line x1="313" y1="139" x2="398" y2="139" stroke="#111" stroke-width="5" />
+          <line x1="200" y1="194" x2="200" y2="278" stroke="#111" stroke-width="5" />
 
-          <rect x="115" y="135" width="60" height="8" fill="#ffffff" opacity="0.85" pointer-events="none" />
-          <rect x="265" y="135" width="60" height="8" fill="#ffffff" opacity="0.85" pointer-events="none" />
-          <rect x="196" y="141" width="8" height="49" fill="#ffffff" opacity="0.85" pointer-events="none" />
+          <!-- Обычные двери (полотно + дуга открывания 90°) -->
+          <rect x="115" y="135" width="48" height="8" fill="#ffffff" pointer-events="none" />
+          <line class="door-leaf" x1="115" y1="139" x2="149" y2="173" />
+          <path class="door-swing" d="M 163 139 A 48 48 0 0 1 149 173" />
 
-          <path d="M115 139 Q125 162 145 142" fill="none" stroke="#111" stroke-width="1.5" stroke-dasharray="3 2" />
-          <path d="M175 139 Q165 162 145 142" fill="none" stroke="#111" stroke-width="1.5" stroke-dasharray="3 2" />
-          <path d="M265 139 Q275 162 295 142" fill="none" stroke="#111" stroke-width="1.5" stroke-dasharray="3 2" />
-          <path d="M325 139 Q315 162 295 142" fill="none" stroke="#111" stroke-width="1.5" stroke-dasharray="3 2" />
+          <rect x="265" y="135" width="48" height="8" fill="#ffffff" pointer-events="none" />
+          <line class="door-leaf" x1="265" y1="139" x2="299" y2="173" />
+          <path class="door-swing" d="M 313 139 A 48 48 0 0 1 299 173" />
+
+          <rect x="196" y="146" width="8" height="48" fill="#ffffff" pointer-events="none" />
+          <line class="door-leaf" x1="200" y1="146" x2="234" y2="180" />
+          <path class="door-swing" d="M 200 194 A 48 48 0 0 1 234 180" />
 
           <text class="room-label" x="14" y="24">Комната 1</text>
           <text class="room-sub" x="98" y="24">ХОЛ</text>
-          <text class="room-label" x="212" y="164">Комната 2</text>
-          <text class="room-sub" x="296" y="164">КУХНЯ</text>
+          <text class="room-label" x="214" y="164">Комната 2</text>
+          <text class="room-sub" x="298" y="164">КУХНЯ</text>
           <text class="room-label" x="14" y="164">Комната 3</text>
           <text class="room-sub" x="98" y="164">СПАЛЬНЯ</text>
 
           <g id="enemiesLayer"></g>
+          <g id="effectsLayer"></g>
           <g id="playersLayer"></g>
         </svg>
       </div>
@@ -486,13 +528,49 @@
     let selectedColor = null;
     let state = null;
     let ws;
-    let lastEnemyCount = 0;
 
     const ROOM_BOUNDS = {
-      1: { x: 20, y: 38, w: 360, h: 85 },
-      2: { x: 215, y: 175, w: 170, h: 88 },
-      3: { x: 18, y: 175, w: 170, h: 88 }
+      1: { x: 20, y: 38, w: 360, h: 80 },
+      2: { x: 218, y: 184, w: 166, h: 78 },
+      3: { x: 18, y: 184, w: 166, h: 78 }
     };
+
+    const DOOR_WAYPOINTS = {
+      '1-3': { x: 139, y: 139 },
+      '3-1': { x: 139, y: 139 },
+      '1-2': { x: 289, y: 139 },
+      '2-1': { x: 289, y: 139 },
+      '3-2': [{ x: 139, y: 139 }, { x: 289, y: 139 }],
+      '2-3': [{ x: 289, y: 139 }, { x: 139, y: 139 }]
+    };
+
+    const playerAnim = new Map();
+    const enemyPosCache = new Map();
+    const dyingEnemies = [];
+    let rafId = null;
+
+    function easeInOutCubic(t) {
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    function getPlayerSlotCoord(room, slotIndex) {
+      const b = ROOM_BOUNDS[room] || ROOM_BOUNDS[1];
+      const cols = Math.max(1, Math.floor((b.w - 24) / 34));
+      const col = slotIndex % cols;
+      const row = Math.floor(slotIndex / cols);
+      return {
+        x: Math.min(b.x + b.w - 16, b.x + 22 + col * 34),
+        y: Math.max(b.y + 18, b.y + b.h - 16 - row * 28)
+      };
+    }
+
+    function buildWalkPath(fromRoom, fromPos, toRoom, toPos) {
+      if (!fromPos || fromRoom === toRoom) return [toPos];
+      const key = `${fromRoom}-${toRoom}`;
+      const wp = DOOR_WAYPOINTS[key];
+      if (!wp) return [toPos];
+      return Array.isArray(wp) ? [...wp, toPos] : [wp, toPos];
+    }
 
     function setConn(online) {
       document.getElementById('connStatus').classList.toggle('online', online);
@@ -510,8 +588,21 @@
       ws.onmessage = (e) => {
         const msg = JSON.parse(e.data);
         if (msg.type === 'state') {
+          const prevEnemies = state && state.enemies ? state.enemies : [];
+          const nextEnemies = msg.state && msg.state.enemies ? msg.state.enemies : [];
+          const nextIds = new Set(nextEnemies.map((en) => en.id));
+
+          prevEnemies.forEach((en) => {
+            if (!nextIds.has(en.id)) {
+              const cached = enemyPosCache.get(en.id);
+              if (cached) spawnDeathEffect(cached.cx, cached.cy);
+            }
+          });
+
           state = msg.state;
+          syncPlayerTargets();
           render();
+          ensureLoop();
         }
       };
     }
@@ -545,11 +636,175 @@
 
     function killEnemy(enemyId, event) {
       event.stopPropagation();
+      const cached = enemyPosCache.get(enemyId);
+      if (cached) spawnDeathEffect(cached.cx, cached.cy);
       send({ type: 'kill_enemy', enemyId });
+    }
+
+    function spawnDeathEffect(cx, cy) {
+      const now = performance.now();
+      const duplicate = dyingEnemies.some((d) => Math.hypot(d.cx - cx, d.cy - cy) < 8 && now - d.start < 220);
+      if (duplicate) return;
+      dyingEnemies.push({ cx, cy, start: now, duration: 920 });
+      ensureLoop();
     }
 
     function resetGame() {
       if (confirm('Вернуть всех в лобби?')) send({ type: 'reset_game' });
+    }
+
+    function syncPlayerTargets() {
+      if (!state || state.phase === 'lobby') {
+        playerAnim.clear();
+        return;
+      }
+      const grouped = { 1: [], 2: [], 3: [] };
+      state.players.forEach((p) => (grouped[p.room] || grouped[1]).push(p));
+
+      const now = performance.now();
+      [1, 2, 3].forEach((r) => {
+        grouped[r].forEach((p, idx) => {
+          const target = getPlayerSlotCoord(r, idx);
+          const existing = playerAnim.get(p.id);
+          if (!existing) {
+            playerAnim.set(p.id, {
+              room: r,
+              x: target.x,
+              y: target.y,
+              queue: [],
+              segStart: now,
+              segFrom: { x: target.x, y: target.y },
+              segTo: { x: target.x, y: target.y },
+              segDuration: 1,
+              bobPhase: 0
+            });
+            return;
+          }
+
+          const moved = existing.room !== r || Math.hypot(existing.segTo.x - target.x, existing.segTo.y - target.y) > 2;
+          if (moved) {
+            const currentPos = { x: existing.x, y: existing.y };
+            const waypoints = buildWalkPath(existing.room, currentPos, r, target);
+            const first = waypoints.shift();
+            existing.room = r;
+            existing.queue = waypoints;
+            existing.segFrom = currentPos;
+            existing.segTo = first;
+            existing.segStart = now;
+            const dist = Math.hypot(first.x - currentPos.x, first.y - currentPos.y);
+            existing.segDuration = Math.max(220, Math.min(520, dist * 4.2));
+          }
+        });
+      });
+    }
+
+    function ensureLoop() {
+      if (rafId) return;
+      const tick = (now) => {
+        let active = false;
+
+        playerAnim.forEach((anim) => {
+          const elapsed = now - anim.segStart;
+          const t = Math.min(1, elapsed / anim.segDuration);
+          const e = easeInOutCubic(t);
+          anim.x = anim.segFrom.x + (anim.segTo.x - anim.segFrom.x) * e;
+          anim.y = anim.segFrom.y + (anim.segTo.y - anim.segFrom.y) * e;
+          anim.bobPhase = t < 1 ? Math.sin(t * Math.PI * 3) * 2.5 : 0;
+
+          if (t >= 1 && anim.queue.length > 0) {
+            const nextPt = anim.queue.shift();
+            anim.segFrom = { x: anim.x, y: anim.y };
+            anim.segTo = nextPt;
+            anim.segStart = now;
+            const dist = Math.hypot(nextPt.x - anim.segFrom.x, nextPt.y - anim.segFrom.y);
+            anim.segDuration = Math.max(180, Math.min(440, dist * 4.2));
+            active = true;
+          } else if (t < 1) {
+            active = true;
+          }
+        });
+
+        for (let i = dyingEnemies.length - 1; i >= 0; i--) {
+          if (now - dyingEnemies[i].start >= dyingEnemies[i].duration) {
+            dyingEnemies.splice(i, 1);
+          } else {
+            active = true;
+          }
+        }
+
+        renderDynamicLayers(now);
+
+        if (active) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          rafId = null;
+        }
+      };
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function renderDynamicLayers(now) {
+      if (!state || state.phase === 'lobby') return;
+
+      const effectsLayer = document.getElementById('effectsLayer');
+      effectsLayer.innerHTML = '';
+      dyingEnemies.forEach((d) => {
+        const p = Math.min(1, (now - d.start) / d.duration);
+        const flash = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        flash.setAttribute('cx', d.cx);
+        flash.setAttribute('cy', d.cy);
+        flash.setAttribute('r', 12 + p * 18);
+        flash.setAttribute('fill', 'none');
+        flash.setAttribute('stroke', '#D71920');
+        flash.setAttribute('stroke-width', String(Math.max(0.4, 3 * (1 - p))));
+        flash.setAttribute('opacity', String(Math.max(0, 1 - p * 1.4)));
+        effectsLayer.appendChild(flash);
+
+        const skull = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        const yLift = -6 - p * 26;
+        const scale = 0.9 + p * 0.55;
+        const alpha = p < 0.25 ? 1 : Math.max(0, 1 - (p - 0.25) / 0.75);
+        skull.setAttribute('x', d.cx);
+        skull.setAttribute('y', d.cy + yLift + 5);
+        skull.setAttribute('text-anchor', 'middle');
+        skull.setAttribute('font-size', String(Math.round(18 * scale)));
+        skull.setAttribute('opacity', String(alpha));
+        skull.textContent = '☠';
+        effectsLayer.appendChild(skull);
+      });
+
+      const playersLayer = document.getElementById('playersLayer');
+      playersLayer.innerHTML = '';
+      state.players.forEach((p) => {
+        const anim = playerAnim.get(p.id);
+        if (!anim) return;
+        const cx = anim.x;
+        const cy = anim.y - Math.abs(anim.bobPhase);
+        const isMe = p.id === myId;
+
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.setAttribute('class', 'player-group');
+
+        if (isMe) {
+          const ring = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          ring.setAttribute('cx', cx);
+          ring.setAttribute('cy', cy);
+          ring.setAttribute('r', 13);
+          ring.setAttribute('class', 'player-ring');
+          g.appendChild(ring);
+        }
+
+        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        circle.setAttribute('cx', cx);
+        circle.setAttribute('cy', cy);
+        circle.setAttribute('r', 10);
+        circle.setAttribute('fill', p.color);
+        circle.setAttribute('stroke', isMe ? '#111' : '#fff');
+        circle.setAttribute('stroke-width', isMe ? '3' : '2');
+        g.appendChild(circle);
+
+        playersLayer.appendChild(g);
+      });
     }
 
     function render() {
@@ -595,7 +850,6 @@
           threatPill.textContent = 'Сектор чист';
           threatPill.classList.remove('alert');
         }
-        lastEnemyCount = enemyCount;
 
         [1, 2, 3].forEach((r) => {
           const hasEnemies = state.enemyRoom === r && enemyCount > 0;
@@ -607,11 +861,13 @@
 
         const enemiesLayer = document.getElementById('enemiesLayer');
         enemiesLayer.innerHTML = '';
+        enemyPosCache.clear();
         if (state.enemyRoom && enemyCount) {
           const b = ROOM_BOUNDS[state.enemyRoom];
           state.enemies.forEach((e) => {
             const cx = b.x + (e.x / 100) * b.w;
             const cy = b.y + (e.y / 100) * b.h;
+            enemyPosCache.set(e.id, { cx, cy });
 
             const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
             g.setAttribute('class', 'enemy-group');
@@ -647,42 +903,7 @@
           });
         }
 
-        const playersLayer = document.getElementById('playersLayer');
-        playersLayer.innerHTML = '';
-        const grouped = { 1: [], 2: [], 3: [] };
-        state.players.forEach((p) => (grouped[p.room] || grouped[1]).push(p));
-
-        [1, 2, 3].forEach((r) => {
-          const b = ROOM_BOUNDS[r];
-          grouped[r].forEach((p, idx) => {
-            const cx = b.x + 20 + idx * 30;
-            const cy = b.y + b.h - 15;
-            const isMe = p.id === myId;
-
-            const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-            g.setAttribute('class', 'player-group');
-
-            if (isMe) {
-              const ring = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-              ring.setAttribute('cx', cx);
-              ring.setAttribute('cy', cy);
-              ring.setAttribute('r', 11);
-              ring.setAttribute('class', 'player-ring');
-              g.appendChild(ring);
-            }
-
-            const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-            circle.setAttribute('cx', cx);
-            circle.setAttribute('cy', cy);
-            circle.setAttribute('r', 10);
-            circle.setAttribute('fill', p.color);
-            circle.setAttribute('stroke', isMe ? '#111' : '#fff');
-            circle.setAttribute('stroke-width', isMe ? '3' : '2');
-            g.appendChild(circle);
-
-            playersLayer.appendChild(g);
-          });
-        });
+        renderDynamicLayers(performance.now());
 
         const gp = document.getElementById('gamePlayers');
         gp.innerHTML = state.players
