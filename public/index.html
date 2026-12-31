@@ -334,7 +334,6 @@
       display: block;
     }
 
-    /* Полноэкранный режим планшета ФБР поверх всего сайта */
     body.tablet-mode {
       padding: 0;
       overflow: hidden;
@@ -380,9 +379,7 @@
       object-fit: contain;
     }
 
-    .tablet-hud {
-      display: none;
-    }
+    .tablet-hud { display: none; }
 
     body.tablet-mode .tablet-hud {
       position: fixed;
@@ -410,9 +407,7 @@
       text-transform: uppercase;
     }
 
-    .tablet-bottom {
-      display: none;
-    }
+    .tablet-bottom { display: none; }
 
     body.tablet-mode .tablet-bottom {
       position: fixed;
@@ -455,13 +450,13 @@
     .room-area:hover { fill: #122030; }
     .room-area.active-room { fill: #102436; }
     .room-area.has-enemies {
-      fill: rgba(215, 25, 32, 0.2);
+      fill: rgba(215, 25, 32, 0.22);
       animation: roomAlert 1.8s ease-in-out infinite;
     }
 
     @keyframes roomAlert {
-      0%, 100% { fill: rgba(215, 25, 32, 0.16); }
-      50% { fill: rgba(215, 25, 32, 0.3); }
+      0%, 100% { fill: rgba(215, 25, 32, 0.18); }
+      50% { fill: rgba(215, 25, 32, 0.32); }
     }
 
     .room-label {
@@ -478,29 +473,28 @@
       pointer-events: none;
     }
 
-    .enemy-group {
-      cursor: pointer;
-      animation: enemySpawn 0.32s var(--ease) both;
+    .enemy-group { cursor: pointer; }
+
+    .enemy-inner {
+      animation: enemyPop 0.28s var(--ease) both;
     }
 
     .enemy-pulse {
       fill: none;
       stroke: #ff4d54;
-      stroke-width: 1.8;
-      opacity: 0.8;
-      transform-box: fill-box;
-      transform-origin: center;
+      stroke-width: 2;
+      opacity: 0.85;
       animation: enemyRadar 1.5s ease-out infinite;
     }
 
-    @keyframes enemySpawn {
-      from { opacity: 0; transform: scale(0.4); }
-      to { opacity: 1; transform: scale(1); }
+    @keyframes enemyPop {
+      from { opacity: 0; }
+      to { opacity: 1; }
     }
 
     @keyframes enemyRadar {
-      0% { transform: scale(0.95); opacity: 0.85; }
-      100% { transform: scale(1.9); opacity: 0; }
+      0% { r: 10; opacity: 0.9; }
+      100% { r: 24; opacity: 0; }
     }
 
     .player-group { pointer-events: none; }
@@ -584,7 +578,7 @@
         <button class="tac-btn sos" id="sosBtn" onclick="toggleAssistPing()">Помощь / Метка</button>
       </div>
 
-      <div class="hint" id="gameHint">Нажми на точку в комнате — агент пройдёт туда через проём. Красные бойцы — цели, жми для зачистки.</div>
+      <div class="hint" id="gameHint">Нажми на точку в комнате — агент пройдёт через проём или центральную дверь. Красные бойцы — цели, жми для зачистки.</div>
 
       <div class="map-wrap">
         <div class="tablet-hud">
@@ -614,7 +608,7 @@
 
           <rect x="2" y="2" width="396" height="276" fill="none" stroke="#38bdf8" stroke-width="3" pointer-events="none" />
 
-          <!-- Стены с проёмами без дверей -->
+          <!-- Стены: 1-я дверь (115..163), 2-я дверь (265..313), 3-я центральная дверь (146..194) -->
           <line x1="2" y1="139" x2="115" y2="139" stroke="#e6f1ff" stroke-width="4.5" />
           <line x1="163" y1="139" x2="265" y2="139" stroke="#e6f1ff" stroke-width="4.5" />
           <line x1="313" y1="139" x2="398" y2="139" stroke="#e6f1ff" stroke-width="4.5" />
@@ -674,7 +668,7 @@
 
     const DOOR_1_3 = { x: 139, y: 139 };
     const DOOR_1_2 = { x: 289, y: 139 };
-    const DOOR_2_3 = { x: 200, y: 170 };
+    const DOOR_CENTER_2_3 = { x: 200, y: 170 };
 
     const playerAnim = new Map();
     const myCustomTargets = new Map();
@@ -737,6 +731,7 @@
       return clampToRoom(room, b.x + 24 + col * 36, b.y + b.h - 20 - row * 30);
     }
 
+    // Функциональные двери: 1-я (1<->3), 2-я (1<->2), 3-я центральная (3<->2)
     function buildWallSafePath(fromPos, toRoom, toPos) {
       const fromRoom = detectRoomByCoord(fromPos.x, fromPos.y);
       if (fromRoom === toRoom) return [toPos];
@@ -755,21 +750,17 @@
       }
       if (fromRoom === 3 && toRoom === 2) {
         return [
-          { x: DOOR_1_3.x, y: ROOM_BOUNDS[3].y + 18 },
-          DOOR_1_3,
-          { x: DOOR_2_3.x, y: 120 },
-          DOOR_1_2,
-          { x: DOOR_1_2.x, y: ROOM_BOUNDS[2].y + 18 },
+          { x: ROOM_BOUNDS[3].x + ROOM_BOUNDS[3].w - 14, y: DOOR_CENTER_2_3.y },
+          DOOR_CENTER_2_3,
+          { x: ROOM_BOUNDS[2].x + 14, y: DOOR_CENTER_2_3.y },
           toPos
         ];
       }
       if (fromRoom === 2 && toRoom === 3) {
         return [
-          { x: DOOR_1_2.x, y: ROOM_BOUNDS[2].y + 18 },
-          DOOR_1_2,
-          { x: DOOR_2_3.x, y: 120 },
-          DOOR_1_3,
-          { x: DOOR_1_3.x, y: ROOM_BOUNDS[3].y + 18 },
+          { x: ROOM_BOUNDS[2].x + 14, y: DOOR_CENTER_2_3.y },
+          DOOR_CENTER_2_3,
+          { x: ROOM_BOUNDS[3].x + ROOM_BOUNDS[3].w - 14, y: DOOR_CENTER_2_3.y },
           toPos
         ];
       }
@@ -777,15 +768,15 @@
     }
 
     function computeSeparatedEnemies(enemies, fallbackRoom) {
-      const minDist = 34;
+      const minDist = 32;
       const nodes = enemies.map((e, i) => {
-        const room = e.room || fallbackRoom || 1;
+        const room = Number(e.room || fallbackRoom || 1) || 1;
         const b = ROOM_BOUNDS[room] || ROOM_BOUNDS[1];
         const prev = enemySpreadCoords.get(e.id);
 
-        const slotCols = Math.max(1, Math.floor((b.w - 36) / 42));
-        const fallbackX = b.x + 28 + (i % slotCols) * 42;
-        const fallbackY = b.y + 26 + Math.floor(i / slotCols) * 32;
+        const slotCols = Math.max(1, Math.floor((b.w - 36) / 40));
+        const fallbackX = b.x + 28 + (i % slotCols) * 40;
+        const fallbackY = b.y + 28 + Math.floor(i / slotCols) * 30;
 
         const hasX = typeof e.x === 'number' && Number.isFinite(e.x);
         const hasY = typeof e.y === 'number' && Number.isFinite(e.y);
@@ -799,7 +790,7 @@
           : fallbackY;
 
         const pt = prev ? clampToRoom(room, prev.x, prev.y) : clampToRoom(room, baseX, baseY);
-        return { id: e.id, room, data: e, x: pt.x, y: pt.y };
+        return { id: e.id ?? `enemy_${i}`, room, data: e, x: pt.x, y: pt.y };
       });
 
       for (let iter = 0; iter < 16; iter++) {
@@ -834,7 +825,7 @@
       g.setAttribute('transform', `rotate(${angleDeg})`);
 
       const vestColor = isEnemy ? '#7f1d1d' : color;
-      const helmetColor = isEnemy ? '#D71920' : color;
+      const helmetColor = isEnemy ? '#ff3b42' : color;
 
       const pack = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
       pack.setAttribute('x', -10);
@@ -852,8 +843,8 @@
       shoulders.setAttribute('height', 18);
       shoulders.setAttribute('rx', 5.5);
       shoulders.setAttribute('fill', vestColor);
-      shoulders.setAttribute('stroke', isMe ? '#38bdf8' : '#e6f1ff');
-      shoulders.setAttribute('stroke-width', isMe ? '2.2' : '1.3');
+      shoulders.setAttribute('stroke', isMe ? '#38bdf8' : '#ffffff');
+      shoulders.setAttribute('stroke-width', isMe ? '2.2' : '1.4');
       g.appendChild(shoulders);
 
       const rifleBody = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
@@ -870,7 +861,7 @@
       muzzle.setAttribute('y', 2.6);
       muzzle.setAttribute('width', 3);
       muzzle.setAttribute('height', 2.4);
-      muzzle.setAttribute('fill', isEnemy ? '#ff4d54' : '#38bdf8');
+      muzzle.setAttribute('fill', isEnemy ? '#ff6b72' : '#38bdf8');
       g.appendChild(muzzle);
 
       const helmet = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
@@ -885,7 +876,7 @@
       const visor = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       visor.setAttribute('d', 'M 2.5 -3.6 Q 6.4 0 2.5 3.6');
       visor.setAttribute('fill', 'none');
-      visor.setAttribute('stroke', isEnemy ? '#fecaca' : '#e0f2fe');
+      visor.setAttribute('stroke', isEnemy ? '#ffe4e6' : '#e0f2fe');
       visor.setAttribute('stroke-width', '1.6');
       visor.setAttribute('stroke-linecap', 'round');
       g.appendChild(visor);
@@ -971,6 +962,7 @@
 
     function startGame() {
       myCustomTargets.clear();
+      enemySpreadCoords.clear();
       send({ type: 'start_game' });
     }
 
@@ -1028,6 +1020,7 @@
     function resetGame() {
       if (confirm('Вернуть всех в лобби?')) {
         myCustomTargets.clear();
+        enemySpreadCoords.clear();
         assistMarker = null;
         document.body.classList.remove('tablet-mode');
         send({ type: 'reset_game' });
@@ -1235,8 +1228,8 @@
 
         const enemies = Array.isArray(state.enemies) ? state.enemies : [];
         const enemyCount = enemies.length;
-        const enemyRooms = new Set(enemies.map((e) => e.room || state.enemyRoom).filter(Boolean));
-        if (enemyCount > 0 && state.enemyRoom) enemyRooms.add(state.enemyRoom);
+        const enemyRooms = new Set(enemies.map((e) => Number(e.room || state.enemyRoom || 1)).filter(Boolean));
+        if (enemyCount > 0 && state.enemyRoom) enemyRooms.add(Number(state.enemyRoom));
 
         const threatPill = document.getElementById('threatPill');
         const hudThreatChip = document.getElementById('hudThreatChip');
@@ -1272,15 +1265,28 @@
             g.setAttribute('transform', `translate(${node.x}, ${node.y})`);
             g.onclick = (ev) => killEnemy(node.id, ev);
 
+            const inner = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+            inner.setAttribute('class', 'enemy-inner');
+
             const pulse = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
             pulse.setAttribute('cx', 0);
             pulse.setAttribute('cy', 0);
             pulse.setAttribute('r', 13);
             pulse.setAttribute('class', 'enemy-pulse');
 
+            const halo = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            halo.setAttribute('cx', 0);
+            halo.setAttribute('cy', 0);
+            halo.setAttribute('r', 12);
+            halo.setAttribute('fill', 'rgba(215, 25, 32, 0.35)');
+            halo.setAttribute('stroke', '#ff6b72');
+            halo.setAttribute('stroke-width', '1.6');
+
             const faceAngle = ((idx * 137) % 360) - 180;
-            g.appendChild(pulse);
-            g.appendChild(createSoldierSvg('#D71920', faceAngle, true, false));
+            inner.appendChild(pulse);
+            inner.appendChild(halo);
+            inner.appendChild(createSoldierSvg('#D71920', faceAngle, true, false));
+            g.appendChild(inner);
             enemiesLayer.appendChild(g);
           });
         }
