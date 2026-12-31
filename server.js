@@ -15,9 +15,11 @@ const ROOM_BOUNDS = {
 
 function clampCoord(room, x, y) {
   const b = ROOM_BOUNDS[room] || ROOM_BOUNDS[1];
+  const nx = Number(x);
+  const ny = Number(y);
   return {
-    x: Math.max(b.x + 16, Math.min(b.x + b.w - 16, Number(x))),
-    y: Math.max(b.y + 18, Math.min(b.y + b.h - 16, Number(y)))
+    x: Math.max(b.x + 16, Math.min(b.x + b.w - 16, Number.isFinite(nx) ? nx : b.x + b.w / 2)),
+    y: Math.max(b.y + 18, Math.min(b.y + b.h - 16, Number.isFinite(ny) ? ny : b.y + b.h / 2))
   };
 }
 
@@ -33,6 +35,7 @@ function createEnemies(room, count = 4) {
   const b = ROOM_BOUNDS[room] || ROOM_BOUNDS[1];
   const points = [];
   const minDist = 34;
+  const stamp = Date.now();
 
   for (let i = 0; i < count; i++) {
     let pt = null;
@@ -47,11 +50,10 @@ function createEnemies(room, count = 4) {
         break;
       }
     }
-    if (!pt) {
-      pt = defaultPlayerCoord(room, i);
-    }
+    if (!pt) pt = defaultPlayerCoord(room, i);
+
     points.push({
-      id: `e_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 6)}`,
+      id: `e_${stamp}_${i}_${Math.random().toString(36).slice(2, 7)}`,
       room,
       x: Math.round(pt.x),
       y: Math.round(pt.y)
@@ -67,6 +69,8 @@ function createInitialState() {
     playerCount: 4,
     activeRoom: 1,
     enemyRoom,
+    lastClearedRoom: null,
+    clearSeq: 0,
     players: [],
     enemies: createEnemies(enemyRoom, 4),
     assistMarker: null
@@ -74,11 +78,15 @@ function createInitialState() {
 }
 
 let state = createInitialState();
+let stateVersion = 1;
+let isRespawningEnemies = false;
 
 const pool = process.env.DATABASE_URL
   ? new Pool({
       connectionString: process.env.DATABASE_URL,
-      ssl: { rejectUnauthorized: false }
+      ssl: { rejectUnauthorized: false },
+      max: 3,
+      idleTimeoutMillis: 30000
     })
   : null;
 
@@ -95,13 +103,15 @@ async function initDb() {
   const res = await pool.query('SELECT payload FROM house_game.state WHERE id = 1');
   if (res.rows.length > 0 && res.rows[0].payload) {
     state = { ...createInitialState(), ...res.rows[0].payload };
+    if (!Array.isArray(state.players)) state.players = [];
+    if (!Array.isArray(state.enemies)) state.enemies = createEnemies(state.enemyRoom || 1, 4);
   } else {
-    await saveState();
+    await saveStateNow();
   }
   console.log('Neon house_game.state подключена.');
 }
 
-async function saveState() {
+async function saveStateNow() {
   if (!pool) return;
   try {
     await pool.query(
@@ -118,38 +128,71 @@ async function saveState() {
   }
 }
 
+let saveQueue = Promise.resolve();
+let saveTimer = null;
+
+function scheduleSave(delayMs = 250) {
+  if (!pool) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    saveQueue = saveQueue
+      .then(() => saveStateNow())
+      .catch((err) => console.error('Ошибка очереди БД:', err.message));
+  }, delayMs);
+}
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon'
+};
+
 const server = http.createServer((req, res) => {
   const cleanUrl = (req.url || '/').split('?')[0];
+  if (cleanUrl === '/health') {
+    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('ok');
+    return;
+  }
+
   const relPath = cleanUrl === '/' ? 'index.html' : cleanUrl.replace(/^\/+/, '');
   const filePath = path.join(PUBLIC_DIR, relPath);
+  const resolvedPublic = path.resolve(PUBLIC_DIR);
+  const resolvedFile = path.resolve(filePath);
 
-  if (!filePath.startsWith(PUBLIC_DIR)) {
+  if (!resolvedFile.startsWith(resolvedPublic + path.sep) && resolvedFile !== resolvedPublic) {
     res.writeHead(403);
     res.end('Forbidden');
     return;
   }
 
-  fs.readFile(filePath, (err, data) => {
+  fs.readFile(resolvedFile, (err, data) => {
     if (err) {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Not found');
       return;
     }
-    const ext = path.extname(filePath).toLowerCase();
-    const mime =
-      ext === '.html'
-        ? 'text/html; charset=utf-8'
-        : ext === '.js'
-        ? 'application/javascript; charset=utf-8'
-        : ext === '.css'
-        ? 'text/css; charset=utf-8'
-        : 'application/octet-stream';
-    res.writeHead(200, { 'Content-Type': mime });
+    const ext = path.extname(resolvedFile).toLowerCase();
+    res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
     res.end(data);
   });
 });
 
 const wss = new WebSocketServer({ server });
+
+function serializeState() {
+  return { ...state, version: stateVersion };
+}
+
+function sendJson(ws, payload) {
+  if (ws && ws.readyState === 1) {
+    ws.send(JSON.stringify(payload));
+  }
+}
 
 function broadcast(payload) {
   const raw = JSON.stringify(payload);
@@ -161,42 +204,49 @@ function broadcast(payload) {
 }
 
 function broadcastState() {
-  broadcast({ type: 'state', state });
+  stateVersion += 1;
+  broadcast({ type: 'state', state: serializeState() });
 }
 
 wss.on('connection', (ws) => {
-  ws.send(JSON.stringify({ type: 'state', state }));
+  ws.isAlive = true;
+  ws.on('pong', () => {
+    ws.isAlive = true;
+  });
 
-  ws.on('message', async (raw) => {
+  sendJson(ws, { type: 'state', state: serializeState() });
+
+  ws.on('message', (raw) => {
     let msg;
     try {
       msg = JSON.parse(raw.toString());
     } catch (_) {
       return;
     }
+    if (!msg || typeof msg.type !== 'string') return;
 
     if (msg.type === 'ping') {
-      if (ws.readyState === 1) ws.send(JSON.stringify({ type: 'pong' }));
+      sendJson(ws, { type: 'pong' });
       return;
     }
 
     if (msg.type === 'request_state') {
-      if (ws.readyState === 1) ws.send(JSON.stringify({ type: 'state', state }));
+      sendJson(ws, { type: 'state', state: serializeState() });
       return;
     }
 
     if (msg.type === 'set_player_count') {
       const count = Math.max(1, Math.min(6, Number(msg.count) || 4));
       state.playerCount = count;
-      await saveState();
       broadcastState();
+      scheduleSave(150);
       return;
     }
 
     if (msg.type === 'join_player') {
       const id = String(msg.id || '').slice(0, 32);
       if (!id) return;
-      const name = String(msg.name || 'Агент').slice(0, 14);
+      const name = String(msg.name || 'Агент').trim().slice(0, 14) || 'Агент';
       const color = String(msg.color || '#2563eb');
 
       const existing = state.players.find((p) => p.id === id);
@@ -215,8 +265,8 @@ wss.on('connection', (ws) => {
           angle: 0
         });
       }
-      await saveState();
       broadcastState();
+      scheduleSave(150);
       return;
     }
 
@@ -225,34 +275,42 @@ wss.on('connection', (ws) => {
       state.phase = 'game';
       state.activeRoom = 1;
       state.enemyRoom = enemyRoom;
+      state.lastClearedRoom = null;
       state.assistMarker = null;
       state.enemies = createEnemies(enemyRoom, 4);
       state.players = state.players.map((p, idx) => {
         const slot = defaultPlayerCoord(1, idx);
         return { ...p, room: 1, x: slot.x, y: slot.y, angle: 0 };
       });
-      await saveState();
       broadcastState();
+      scheduleSave(100);
       return;
     }
 
     if (msg.type === 'move_player') {
-      const player = state.players.find((p) => p.id === msg.id);
-      if (!player) return;
+      const id = String(msg.id || '');
+      const player = state.players.find((p) => p.id === id);
+      if (!player) {
+        sendJson(ws, { type: 'state', state: serializeState() });
+        return;
+      }
 
       const room = [1, 2, 3].includes(Number(msg.room)) ? Number(msg.room) : player.room || 1;
       const prevX = typeof player.x === 'number' ? player.x : defaultPlayerCoord(room, 0).x;
       const prevY = typeof player.y === 'number' ? player.y : defaultPlayerCoord(room, 0).y;
 
-      let nextCoord;
-      if (typeof msg.x === 'number' && Number.isFinite(msg.x) && typeof msg.y === 'number' && Number.isFinite(msg.y)) {
-        nextCoord = clampCoord(room, msg.x, msg.y);
-      } else {
-        nextCoord = defaultPlayerCoord(room, 0);
-      }
+      const hasCoords =
+        typeof msg.x === 'number' &&
+        Number.isFinite(msg.x) &&
+        typeof msg.y === 'number' &&
+        Number.isFinite(msg.y);
+
+      const nextCoord = hasCoords
+        ? clampCoord(room, msg.x, msg.y)
+        : defaultPlayerCoord(room, 0);
 
       const dist = Math.hypot(nextCoord.x - prevX, nextCoord.y - prevY);
-      const computedAngle =
+      const angle =
         typeof msg.angle === 'number' && Number.isFinite(msg.angle)
           ? msg.angle
           : dist > 1
@@ -262,30 +320,53 @@ wss.on('connection', (ws) => {
       player.room = room;
       player.x = nextCoord.x;
       player.y = nextCoord.y;
-      player.angle = computedAngle;
+      player.angle = angle;
       state.activeRoom = room;
 
-      await saveState();
       broadcastState();
+      scheduleSave(400);
       return;
     }
 
     if (msg.type === 'kill_enemy') {
-      state.enemies = state.enemies.filter((e) => e.id !== msg.enemyId);
+      const targetId = String(msg.enemyId || '');
+      if (!targetId || isRespawningEnemies) {
+        sendJson(ws, { type: 'state', state: serializeState() });
+        return;
+      }
+
+      const beforeCount = state.enemies.length;
+      const filtered = state.enemies.filter((e) => String(e.id) !== targetId);
+
+      if (filtered.length === beforeCount) {
+        sendJson(ws, { type: 'state', state: serializeState() });
+        return;
+      }
+
+      state.enemies = filtered;
+
       if (state.enemies.length === 0) {
-        const rooms = [1, 2, 3].filter((r) => r !== state.enemyRoom);
+        isRespawningEnemies = true;
+        const clearedRoom = Number(state.enemyRoom || 1);
+        const rooms = [1, 2, 3].filter((r) => r !== clearedRoom);
         const nextRoom = rooms[Math.floor(Math.random() * rooms.length)] || 1;
+
+        state.lastClearedRoom = clearedRoom;
+        state.clearSeq = (state.clearSeq || 0) + 1;
         state.enemyRoom = nextRoom;
         state.enemies = createEnemies(nextRoom, 4);
+        isRespawningEnemies = false;
       }
-      await saveState();
+
       broadcastState();
+      scheduleSave(150);
       return;
     }
 
     if (msg.type === 'assist_ping') {
       state.assistMarker = msg.marker || null;
       broadcast({ type: 'assist_ping', marker: state.assistMarker });
+      scheduleSave(500);
       return;
     }
 
@@ -296,11 +377,24 @@ wss.on('connection', (ws) => {
       });
       state = createInitialState();
       state.players = keepPlayers;
-      await saveState();
       broadcastState();
+      scheduleSave(100);
     }
   });
 });
+
+const heartbeatInterval = setInterval(() => {
+  wss.clients.forEach((ws) => {
+    if (ws.isAlive === false) {
+      ws.terminate();
+      return;
+    }
+    ws.isAlive = false;
+    ws.ping();
+  });
+}, 25000);
+
+wss.on('close', () => clearInterval(heartbeatInterval));
 
 initDb()
   .catch((err) => console.error('Ошибка старта БД:', err.message))
