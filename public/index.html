@@ -333,53 +333,27 @@
 
     .enemy-group {
       cursor: pointer;
-      transform-box: fill-box;
-      transform-origin: center;
       animation: enemySpawn 0.32s var(--ease) both;
     }
 
     .enemy-pulse {
       fill: none;
       stroke: var(--accent);
-      stroke-width: 2;
-      opacity: 0.75;
+      stroke-width: 1.8;
+      opacity: 0.7;
       transform-box: fill-box;
       transform-origin: center;
-      animation: enemyRadar 1.5s ease-out infinite;
+      animation: enemyRadar 1.6s ease-out infinite;
     }
 
     @keyframes enemySpawn {
-      from { opacity: 0; transform: scale(0.3); }
+      from { opacity: 0; transform: scale(0.4); }
       to { opacity: 1; transform: scale(1); }
     }
 
     @keyframes enemyRadar {
-      0% { transform: scale(0.9); opacity: 0.85; }
-      100% { transform: scale(1.95); opacity: 0; }
-    }
-
-    .death-skull {
-      pointer-events: none;
-      animation: skullEvaporate 0.92s var(--ease) forwards;
-    }
-
-    .death-flash {
-      fill: none;
-      stroke: var(--accent);
-      stroke-width: 2.5;
-      pointer-events: none;
-      animation: flashFade 0.55s var(--ease) forwards;
-    }
-
-    @keyframes flashFade {
-      0% { opacity: 0.95; transform: scale(0.7); }
-      100% { opacity: 0; transform: scale(2.1); }
-    }
-
-    @keyframes skullEvaporate {
-      0% { opacity: 1; transform: translateY(0px) scale(0.85); }
-      30% { opacity: 1; transform: translateY(-7px) scale(1.18); }
-      100% { opacity: 0; transform: translateY(-28px) scale(1.45); }
+      0% { transform: scale(0.95); opacity: 0.8; }
+      100% { transform: scale(1.85); opacity: 0; }
     }
 
     .player-group {
@@ -389,14 +363,14 @@
     .player-ring {
       fill: none;
       stroke: var(--ink);
-      stroke-width: 2;
-      opacity: 0.45;
+      stroke-width: 1.8;
+      opacity: 0.5;
       animation: mePulse 1.8s ease-in-out infinite;
     }
 
     @keyframes mePulse {
-      0%, 100% { opacity: 0.55; }
-      50% { opacity: 0.12; }
+      0%, 100% { opacity: 0.6; }
+      50% { opacity: 0.14; }
     }
 
     .hidden { display: none; }
@@ -447,7 +421,7 @@
         <span id="activeRoomLabel">База: Комната 1</span>
         <span id="threatPill" class="threat-pill">Сектор чист</span>
       </div>
-      <div class="hint" id="gameHint">Нажми на комнату — боец пройдёт туда через дверь. Красные метки — враги, нажимай на них для зачистки.</div>
+      <div class="hint" id="gameHint">Нажми на точку в комнате — боец пройдёт туда через дверь. Красные бойцы — враги, жми на них для зачистки.</div>
 
       <div class="map-wrap">
         <svg id="houseMap" viewBox="0 0 400 280">
@@ -462,9 +436,9 @@
 
           <rect x="0" y="0" width="400" height="280" fill="url(#floorGrid)" />
 
-          <rect class="room-area" id="room1" x="2" y="2" width="396" height="136" onclick="moveMe(1)" />
-          <rect class="room-area" id="room3" x="2" y="140" width="197" height="138" onclick="moveMe(3)" />
-          <rect class="room-area" id="room2" x="201" y="140" width="197" height="138" onclick="moveMe(2)" />
+          <rect class="room-area" id="room1" x="2" y="2" width="396" height="136" onclick="handleRoomClick(1, event)" />
+          <rect class="room-area" id="room3" x="2" y="140" width="197" height="138" onclick="handleRoomClick(3, event)" />
+          <rect class="room-area" id="room2" x="201" y="140" width="197" height="138" onclick="handleRoomClick(2, event)" />
 
           <rect id="room1Hatch" x="2" y="2" width="396" height="136" fill="url(#alertHatch)" pointer-events="none" opacity="0" />
           <rect id="room3Hatch" x="2" y="140" width="197" height="138" fill="url(#alertHatch)" pointer-events="none" opacity="0" />
@@ -472,13 +446,11 @@
 
           <rect x="2" y="2" width="396" height="276" fill="none" stroke="#111" stroke-width="4" pointer-events="none" />
 
-          <!-- Стены с проёмами -->
           <line x1="2" y1="139" x2="115" y2="139" stroke="#111" stroke-width="5" />
           <line x1="163" y1="139" x2="265" y2="139" stroke="#111" stroke-width="5" />
           <line x1="313" y1="139" x2="398" y2="139" stroke="#111" stroke-width="5" />
           <line x1="200" y1="194" x2="200" y2="278" stroke="#111" stroke-width="5" />
 
-          <!-- Обычные двери (полотно + дуга открывания 90°) -->
           <rect x="115" y="135" width="48" height="8" fill="#ffffff" pointer-events="none" />
           <line class="door-leaf" x1="115" y1="139" x2="149" y2="173" />
           <path class="door-swing" d="M 163 139 A 48 48 0 0 1 149 173" />
@@ -530,9 +502,9 @@
     let ws;
 
     const ROOM_BOUNDS = {
-      1: { x: 20, y: 38, w: 360, h: 80 },
-      2: { x: 218, y: 184, w: 166, h: 78 },
-      3: { x: 18, y: 184, w: 166, h: 78 }
+      1: { x: 18, y: 36, w: 364, h: 84 },
+      2: { x: 216, y: 180, w: 168, h: 84 },
+      3: { x: 16, y: 180, w: 168, h: 84 }
     };
 
     const DOOR_WAYPOINTS = {
@@ -545,6 +517,8 @@
     };
 
     const playerAnim = new Map();
+    const myCustomTargets = new Map();
+    const enemySpreadCoords = new Map();
     const enemyPosCache = new Map();
     const dyingEnemies = [];
     let rafId = null;
@@ -553,23 +527,144 @@
       return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
     }
 
+    function clampToRoom(room, x, y) {
+      const b = ROOM_BOUNDS[room] || ROOM_BOUNDS[1];
+      return {
+        x: Math.max(b.x + 14, Math.min(b.x + b.w - 14, x)),
+        y: Math.max(b.y + 16, Math.min(b.y + b.h - 14, y))
+      };
+    }
+
+    function getSvgPoint(evt) {
+      const svg = document.getElementById('houseMap');
+      const pt = svg.createSVGPoint();
+      pt.x = evt.clientX;
+      pt.y = evt.clientY;
+      const ctm = svg.getScreenCTM();
+      if (!ctm) return { x: 200, y: 100 };
+      const p = pt.matrixTransform(ctm.inverse());
+      return { x: p.x, y: p.y };
+    }
+
     function getPlayerSlotCoord(room, slotIndex) {
       const b = ROOM_BOUNDS[room] || ROOM_BOUNDS[1];
-      const cols = Math.max(1, Math.floor((b.w - 24) / 34));
+      const cols = Math.max(1, Math.floor((b.w - 28) / 36));
       const col = slotIndex % cols;
       const row = Math.floor(slotIndex / cols);
-      return {
-        x: Math.min(b.x + b.w - 16, b.x + 22 + col * 34),
-        y: Math.max(b.y + 18, b.y + b.h - 16 - row * 28)
-      };
+      return clampToRoom(room, b.x + 24 + col * 36, b.y + b.h - 20 - row * 30);
     }
 
     function buildWalkPath(fromRoom, fromPos, toRoom, toPos) {
       if (!fromPos || fromRoom === toRoom) return [toPos];
-      const key = `${fromRoom}-${toRoom}`;
-      const wp = DOOR_WAYPOINTS[key];
+      const wp = DOOR_WAYPOINTS[`${fromRoom}-${toRoom}`];
       if (!wp) return [toPos];
       return Array.isArray(wp) ? [...wp, toPos] : [wp, toPos];
+    }
+
+    function computeSeparatedEnemies(room, enemies) {
+      const b = ROOM_BOUNDS[room] || ROOM_BOUNDS[1];
+      const minDist = 30;
+      const nodes = enemies.map((e, i) => {
+        const prev = enemySpreadCoords.get(e.id);
+        const baseX = b.x + 16 + ((e.x ?? (20 + i * 25)) / 100) * (b.w - 32);
+        const baseY = b.y + 18 + ((e.y ?? (35 + (i % 2) * 35)) / 100) * (b.h - 32);
+        const pt = prev ? { x: prev.x, y: prev.y } : clampToRoom(room, baseX, baseY);
+        return { id: e.id, data: e, x: pt.x, y: pt.y };
+      });
+
+      for (let iter = 0; iter < 14; iter++) {
+        for (let i = 0; i < nodes.length; i++) {
+          for (let j = i + 1; j < nodes.length; j++) {
+            const dx = nodes[j].x - nodes[i].x;
+            const dy = nodes[j].y - nodes[i].y;
+            const dist = Math.hypot(dx, dy) || 0.001;
+            if (dist < minDist) {
+              const push = (minDist - dist) * 0.55;
+              const nx = dx / dist;
+              const ny = dy / dist;
+              nodes[i].x -= nx * push;
+              nodes[i].y -= ny * push;
+              nodes[j].x += nx * push;
+              nodes[j].y += ny * push;
+            }
+          }
+          const clamped = clampToRoom(room, nodes[i].x, nodes[i].y);
+          nodes[i].x = clamped.x;
+          nodes[i].y = clamped.y;
+        }
+      }
+
+      nodes.forEach((n) => enemySpreadCoords.set(n.id, { x: n.x, y: n.y }));
+      return nodes;
+    }
+
+    function createSoldierSvg(color, angleDeg, isEnemy, isMe) {
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      g.setAttribute('transform', `rotate(${angleDeg})`);
+
+      const vestColor = isEnemy ? '#7f1d1d' : color;
+      const helmetColor = isEnemy ? '#D71920' : color;
+
+      // Рюкзак / спина
+      const pack = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      pack.setAttribute('x', -10);
+      pack.setAttribute('y', -5);
+      pack.setAttribute('width', 5);
+      pack.setAttribute('height', 10);
+      pack.setAttribute('rx', 2);
+      pack.setAttribute('fill', '#1f2937');
+      g.appendChild(pack);
+
+      // Плечи / бронежилет сверху
+      const shoulders = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      shoulders.setAttribute('x', -7);
+      shoulders.setAttribute('y', -9);
+      shoulders.setAttribute('width', 14);
+      shoulders.setAttribute('height', 18);
+      shoulders.setAttribute('rx', 5.5);
+      shoulders.setAttribute('fill', vestColor);
+      shoulders.setAttribute('stroke', isMe ? '#111111' : '#ffffff');
+      shoulders.setAttribute('stroke-width', isMe ? '2.2' : '1.4');
+      g.appendChild(shoulders);
+
+      // Оружие (ствол смотрит вправо по 0°)
+      const rifleBody = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      rifleBody.setAttribute('x', 2);
+      rifleBody.setAttribute('y', 2.2);
+      rifleBody.setAttribute('width', 12);
+      rifleBody.setAttribute('height', 3.2);
+      rifleBody.setAttribute('rx', 1);
+      rifleBody.setAttribute('fill', '#111827');
+      g.appendChild(rifleBody);
+
+      const muzzle = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      muzzle.setAttribute('x', 13);
+      muzzle.setAttribute('y', 2.6);
+      muzzle.setAttribute('width', 3);
+      muzzle.setAttribute('height', 2.4);
+      muzzle.setAttribute('fill', isEnemy ? '#ef4444' : '#374151');
+      g.appendChild(muzzle);
+
+      // Шлем / каска
+      const helmet = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      helmet.setAttribute('cx', 0);
+      helmet.setAttribute('cy', 0);
+      helmet.setAttribute('r', 5.8);
+      helmet.setAttribute('fill', helmetColor);
+      helmet.setAttribute('stroke', '#111111');
+      helmet.setAttribute('stroke-width', '1.6');
+      g.appendChild(helmet);
+
+      // Козырёк / визор
+      const visor = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      visor.setAttribute('d', 'M 2.5 -3.6 Q 6.4 0 2.5 3.6');
+      visor.setAttribute('fill', 'none');
+      visor.setAttribute('stroke', isEnemy ? '#fecaca' : '#f9fafb');
+      visor.setAttribute('stroke-width', '1.6');
+      visor.setAttribute('stroke-linecap', 'round');
+      g.appendChild(visor);
+
+      return g;
     }
 
     function setConn(online) {
@@ -627,11 +722,33 @@
     }
 
     function startGame() {
+      myCustomTargets.clear();
       send({ type: 'start_game' });
     }
 
-    function moveMe(room) {
-      send({ type: 'move_player', id: myId, room });
+    function handleRoomClick(room, evt) {
+      const pt = getSvgPoint(evt);
+      const target = clampToRoom(room, pt.x, pt.y);
+      myCustomTargets.set(myId, { room, x: target.x, y: target.y });
+
+      send({ type: 'move_player', id: myId, room, x: target.x, y: target.y });
+
+      const anim = playerAnim.get(myId);
+      const now = performance.now();
+      if (anim) {
+        const fromPos = { x: anim.x, y: anim.y };
+        const waypoints = buildWalkPath(anim.room, fromPos, room, target);
+        const first = waypoints.shift();
+        anim.room = room;
+        anim.queue = waypoints;
+        anim.segFrom = fromPos;
+        anim.segTo = first;
+        anim.segStart = now;
+        const dist = Math.hypot(first.x - fromPos.x, first.y - fromPos.y);
+        anim.segDuration = Math.max(220, Math.min(540, dist * 4.4));
+        anim.angle = (Math.atan2(first.y - fromPos.y, first.x - fromPos.x) * 180) / Math.PI;
+        ensureLoop();
+      }
     }
 
     function killEnemy(enemyId, event) {
@@ -643,14 +760,17 @@
 
     function spawnDeathEffect(cx, cy) {
       const now = performance.now();
-      const duplicate = dyingEnemies.some((d) => Math.hypot(d.cx - cx, d.cy - cy) < 8 && now - d.start < 220);
+      const duplicate = dyingEnemies.some((d) => Math.hypot(d.cx - cx, d.cy - cy) < 10 && now - d.start < 220);
       if (duplicate) return;
-      dyingEnemies.push({ cx, cy, start: now, duration: 920 });
+      dyingEnemies.push({ cx, cy, start: now, duration: 960 });
       ensureLoop();
     }
 
     function resetGame() {
-      if (confirm('Вернуть всех в лобби?')) send({ type: 'reset_game' });
+      if (confirm('Вернуть всех в лобби?')) {
+        myCustomTargets.clear();
+        send({ type: 'reset_game' });
+      }
     }
 
     function syncPlayerTargets() {
@@ -664,13 +784,22 @@
       const now = performance.now();
       [1, 2, 3].forEach((r) => {
         grouped[r].forEach((p, idx) => {
-          const target = getPlayerSlotCoord(r, idx);
+          const custom = myCustomTargets.get(p.id);
+          const hasServerCoord = typeof p.x === 'number' && typeof p.y === 'number';
+          const target =
+            custom && custom.room === r
+              ? clampToRoom(r, custom.x, custom.y)
+              : hasServerCoord
+              ? clampToRoom(r, p.x, p.y)
+              : getPlayerSlotCoord(r, idx);
+
           const existing = playerAnim.get(p.id);
           if (!existing) {
             playerAnim.set(p.id, {
               room: r,
               x: target.x,
               y: target.y,
+              angle: 0,
               queue: [],
               segStart: now,
               segFrom: { x: target.x, y: target.y },
@@ -692,7 +821,10 @@
             existing.segTo = first;
             existing.segStart = now;
             const dist = Math.hypot(first.x - currentPos.x, first.y - currentPos.y);
-            existing.segDuration = Math.max(220, Math.min(520, dist * 4.2));
+            existing.segDuration = Math.max(220, Math.min(540, dist * 4.4));
+            if (dist > 1) {
+              existing.angle = (Math.atan2(first.y - currentPos.y, first.x - currentPos.x) * 180) / Math.PI;
+            }
           }
         });
       });
@@ -709,7 +841,7 @@
           const e = easeInOutCubic(t);
           anim.x = anim.segFrom.x + (anim.segTo.x - anim.segFrom.x) * e;
           anim.y = anim.segFrom.y + (anim.segTo.y - anim.segFrom.y) * e;
-          anim.bobPhase = t < 1 ? Math.sin(t * Math.PI * 3) * 2.5 : 0;
+          anim.bobPhase = t < 1 ? Math.sin(t * Math.PI * 3) * 2.2 : 0;
 
           if (t >= 1 && anim.queue.length > 0) {
             const nextPt = anim.queue.shift();
@@ -717,7 +849,10 @@
             anim.segTo = nextPt;
             anim.segStart = now;
             const dist = Math.hypot(nextPt.x - anim.segFrom.x, nextPt.y - anim.segFrom.y);
-            anim.segDuration = Math.max(180, Math.min(440, dist * 4.2));
+            anim.segDuration = Math.max(180, Math.min(440, dist * 4.4));
+            if (dist > 1) {
+              anim.angle = (Math.atan2(nextPt.y - anim.segFrom.y, nextPt.x - anim.segFrom.x) * 180) / Math.PI;
+            }
             active = true;
           } else if (t < 1) {
             active = true;
@@ -753,15 +888,15 @@
         const flash = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
         flash.setAttribute('cx', d.cx);
         flash.setAttribute('cy', d.cy);
-        flash.setAttribute('r', 12 + p * 18);
+        flash.setAttribute('r', 12 + p * 20);
         flash.setAttribute('fill', 'none');
         flash.setAttribute('stroke', '#D71920');
         flash.setAttribute('stroke-width', String(Math.max(0.4, 3 * (1 - p))));
-        flash.setAttribute('opacity', String(Math.max(0, 1 - p * 1.4)));
+        flash.setAttribute('opacity', String(Math.max(0, 1 - p * 1.35)));
         effectsLayer.appendChild(flash);
 
         const skull = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-        const yLift = -6 - p * 26;
+        const yLift = -6 - p * 28;
         const scale = 0.9 + p * 0.55;
         const alpha = p < 0.25 ? 1 : Math.max(0, 1 - (p - 0.25) / 0.75);
         skull.setAttribute('x', d.cx);
@@ -784,25 +919,18 @@
 
         const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
         g.setAttribute('class', 'player-group');
+        g.setAttribute('transform', `translate(${cx}, ${cy})`);
 
         if (isMe) {
           const ring = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-          ring.setAttribute('cx', cx);
-          ring.setAttribute('cy', cy);
-          ring.setAttribute('r', 13);
+          ring.setAttribute('cx', 0);
+          ring.setAttribute('cy', 0);
+          ring.setAttribute('r', 15);
           ring.setAttribute('class', 'player-ring');
           g.appendChild(ring);
         }
 
-        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-        circle.setAttribute('cx', cx);
-        circle.setAttribute('cy', cy);
-        circle.setAttribute('r', 10);
-        circle.setAttribute('fill', p.color);
-        circle.setAttribute('stroke', isMe ? '#111' : '#fff');
-        circle.setAttribute('stroke-width', isMe ? '3' : '2');
-        g.appendChild(circle);
-
+        g.appendChild(createSoldierSvg(p.color, anim.angle, false, isMe));
         playersLayer.appendChild(g);
       });
     }
@@ -863,42 +991,24 @@
         enemiesLayer.innerHTML = '';
         enemyPosCache.clear();
         if (state.enemyRoom && enemyCount) {
-          const b = ROOM_BOUNDS[state.enemyRoom];
-          state.enemies.forEach((e) => {
-            const cx = b.x + (e.x / 100) * b.w;
-            const cy = b.y + (e.y / 100) * b.h;
-            enemyPosCache.set(e.id, { cx, cy });
+          const separated = computeSeparatedEnemies(state.enemyRoom, state.enemies);
+          separated.forEach((node, idx) => {
+            enemyPosCache.set(node.id, { cx: node.x, cy: node.y });
 
             const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
             g.setAttribute('class', 'enemy-group');
-            g.onclick = (ev) => killEnemy(e.id, ev);
+            g.setAttribute('transform', `translate(${node.x}, ${node.y})`);
+            g.onclick = (ev) => killEnemy(node.id, ev);
 
             const pulse = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-            pulse.setAttribute('cx', cx);
-            pulse.setAttribute('cy', cy);
-            pulse.setAttribute('r', 11);
+            pulse.setAttribute('cx', 0);
+            pulse.setAttribute('cy', 0);
+            pulse.setAttribute('r', 13);
             pulse.setAttribute('class', 'enemy-pulse');
 
-            const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-            circle.setAttribute('cx', cx);
-            circle.setAttribute('cy', cy);
-            circle.setAttribute('r', 11);
-            circle.setAttribute('fill', '#D71920');
-            circle.setAttribute('stroke', '#111');
-            circle.setAttribute('stroke-width', '2');
-
-            const cross = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-            cross.setAttribute('x', cx);
-            cross.setAttribute('y', cy + 4);
-            cross.setAttribute('text-anchor', 'middle');
-            cross.setAttribute('fill', '#fff');
-            cross.setAttribute('font-size', '11');
-            cross.setAttribute('font-weight', '800');
-            cross.textContent = '×';
-
+            const faceAngle = ((idx * 137) % 360) - 180;
             g.appendChild(pulse);
-            g.appendChild(circle);
-            g.appendChild(cross);
+            g.appendChild(createSoldierSvg('#D71920', faceAngle, true, false));
             enemiesLayer.appendChild(g);
           });
         }
