@@ -97,6 +97,10 @@
       animation: pulseRing 2s infinite;
     }
 
+    .status-dot.syncing {
+      background: var(--warn);
+    }
+
     @keyframes pulseRing {
       0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55); }
       70% { box-shadow: 0 0 0 7px rgba(34, 197, 94, 0); }
@@ -475,9 +479,7 @@
 
     .enemy-group { cursor: pointer; }
 
-    .enemy-inner {
-      animation: enemyPop 0.28s var(--ease) both;
-    }
+    .enemy-inner { animation: enemyPop 0.28s var(--ease) both; }
 
     .enemy-pulse {
       fill: none;
@@ -655,8 +657,12 @@
     localStorage.setItem('house_player_id', myId);
 
     let selectedColor = null;
+    let myName = localStorage.getItem('house_player_name') || '';
     let state = null;
     let ws;
+    let heartbeatTimer = null;
+    let reconnectTimer = null;
+    let reconnectAttempt = 0;
     let assistArmed = false;
     let assistMarker = null;
 
@@ -671,11 +677,12 @@
     const DOOR_CENTER_2_3 = { x: 200, y: 170 };
 
     const playerAnim = new Map();
-    const myCustomTargets = new Map();
     const enemySpreadCoords = new Map();
     const enemyPosCache = new Map();
     const dyingEnemies = [];
     let rafId = null;
+
+    document.getElementById('playerName').value = myName;
 
     async function toggleTabletMode() {
       const next = !document.body.classList.contains('tablet-mode');
@@ -731,7 +738,6 @@
       return clampToRoom(room, b.x + 24 + col * 36, b.y + b.h - 20 - row * 30);
     }
 
-    // Функциональные двери: 1-я (1<->3), 2-я (1<->2), 3-я центральная (3<->2)
     function buildWallSafePath(fromPos, toRoom, toPos) {
       const fromRoom = detectRoomByCoord(fromPos.x, fromPos.y);
       if (fromRoom === toRoom) return [toPos];
@@ -906,21 +912,43 @@
       layer.appendChild(g);
     }
 
-    function setConn(online) {
-      document.getElementById('connStatus').classList.toggle('online', online);
-      document.getElementById('connLabel').textContent = online ? 'ONLINE' : 'SYNC...';
+    function setConn(mode) {
+      const dot = document.getElementById('connStatus');
+      const lbl = document.getElementById('connLabel');
+      dot.classList.toggle('online', mode === 'online');
+      dot.classList.toggle('syncing', mode === 'syncing');
+      lbl.textContent = mode === 'online' ? 'ONLINE' : 'SYNC...';
     }
 
     function connect() {
+      clearTimeout(reconnectTimer);
+      clearInterval(heartbeatTimer);
+      setConn('syncing');
+
       const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
       ws = new WebSocket(`${proto}//${location.host}`);
-      ws.onopen = () => setConn(true);
-      ws.onclose = () => {
-        setConn(false);
-        setTimeout(connect, 2000);
+
+      ws.onopen = () => {
+        reconnectAttempt = 0;
+        setConn('online');
+        send({ type: 'request_state' });
+        heartbeatTimer = setInterval(() => send({ type: 'ping' }), 15000);
       };
+
+      ws.onclose = () => {
+        clearInterval(heartbeatTimer);
+        setConn('syncing');
+        const delay = Math.min(3500, 500 * Math.pow(1.6, reconnectAttempt++));
+        reconnectTimer = setTimeout(connect, delay);
+      };
+
       ws.onmessage = (e) => {
         const msg = JSON.parse(e.data);
+        if (msg.type === 'assist_ping') {
+          assistMarker = msg.marker || null;
+          renderAssistMarker();
+          return;
+        }
         if (msg.type === 'state') {
           const prevEnemies = state && state.enemies ? state.enemies : [];
           const nextEnemies = msg.state && msg.state.enemies ? msg.state.enemies : [];
@@ -934,12 +962,22 @@
           });
 
           state = msg.state;
+          if (state && state.assistMarker !== undefined) {
+            assistMarker = state.assistMarker;
+          }
           syncPlayerTargets();
           render();
           ensureLoop();
         }
       };
     }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        if (!ws || ws.readyState !== WebSocket.OPEN) connect();
+        else send({ type: 'request_state' });
+      }
+    });
 
     function send(data) {
       if (ws && ws.readyState === WebSocket.OPEN) {
@@ -953,6 +991,8 @@
 
     function joinGame() {
       const name = document.getElementById('playerName').value.trim() || 'Агент';
+      myName = name;
+      localStorage.setItem('house_player_name', name);
       if (!selectedColor) {
         alert('Выбери цвет маркера!');
         return;
@@ -961,8 +1001,8 @@
     }
 
     function startGame() {
-      myCustomTargets.clear();
       enemySpreadCoords.clear();
+      assistMarker = null;
       send({ type: 'start_game' });
     }
 
@@ -976,26 +1016,32 @@
         document.getElementById('sosBtn').classList.remove('active');
         document.getElementById('hudSosBtn').classList.remove('active');
         renderAssistMarker();
+        send({ type: 'assist_ping', marker: assistMarker });
         return;
       }
 
-      myCustomTargets.set(myId, { room, x: target.x, y: target.y });
-      send({ type: 'move_player', id: myId, room, x: target.x, y: target.y });
-
       const anim = playerAnim.get(myId);
-      const now = performance.now();
+      const fromPos = anim ? { x: anim.x, y: anim.y } : target;
+      const dist = Math.hypot(target.x - fromPos.x, target.y - fromPos.y);
+      const angle = dist > 1 ? (Math.atan2(target.y - fromPos.y, target.x - fromPos.x) * 180) / Math.PI : (anim ? anim.angle : 0);
+
+      send({ type: 'move_player', id: myId, room, x: target.x, y: target.y, angle });
+
       if (anim) {
-        const fromPos = { x: anim.x, y: anim.y };
+        const now = performance.now();
         const waypoints = buildWallSafePath(fromPos, room, target);
         const first = waypoints.shift();
         anim.room = room;
+        anim.targetRoom = room;
+        anim.targetX = target.x;
+        anim.targetY = target.y;
         anim.queue = waypoints;
         anim.segFrom = fromPos;
         anim.segTo = first;
         anim.segStart = now;
-        const dist = Math.hypot(first.x - fromPos.x, first.y - fromPos.y);
-        anim.segDuration = Math.max(200, Math.min(480, dist * 4.2));
-        if (dist > 1) {
+        const segDist = Math.hypot(first.x - fromPos.x, first.y - fromPos.y);
+        anim.segDuration = Math.max(190, Math.min(460, segDist * 4.0));
+        if (segDist > 1) {
           anim.angle = (Math.atan2(first.y - fromPos.y, first.x - fromPos.x) * 180) / Math.PI;
         }
         ensureLoop();
@@ -1013,13 +1059,12 @@
       const now = performance.now();
       const duplicate = dyingEnemies.some((d) => Math.hypot(d.cx - cx, d.cy - cy) < 10 && now - d.start < 220);
       if (duplicate) return;
-      dyingEnemies.push({ cx, cy, start: now, duration: 960 });
+      dyingEnemies.push({ cx, cy, start: now, duration: 1050 });
       ensureLoop();
     }
 
     function resetGame() {
       if (confirm('Вернуть всех в лобби?')) {
-        myCustomTargets.clear();
         enemySpreadCoords.clear();
         assistMarker = null;
         document.body.classList.remove('tablet-mode');
@@ -1038,22 +1083,19 @@
       const now = performance.now();
       [1, 2, 3].forEach((r) => {
         grouped[r].forEach((p, idx) => {
-          const custom = myCustomTargets.get(p.id);
           const hasServerCoord = typeof p.x === 'number' && typeof p.y === 'number';
-          const target =
-            custom && custom.room === r
-              ? clampToRoom(r, custom.x, custom.y)
-              : hasServerCoord
-              ? clampToRoom(r, p.x, p.y)
-              : getPlayerSlotCoord(r, idx);
+          const target = hasServerCoord ? clampToRoom(r, p.x, p.y) : getPlayerSlotCoord(r, idx);
 
           const existing = playerAnim.get(p.id);
           if (!existing) {
             playerAnim.set(p.id, {
               room: r,
+              targetRoom: r,
+              targetX: target.x,
+              targetY: target.y,
               x: target.x,
               y: target.y,
-              angle: 0,
+              angle: typeof p.angle === 'number' ? p.angle : 0,
               queue: [],
               segStart: now,
               segFrom: { x: target.x, y: target.y },
@@ -1064,18 +1106,24 @@
             return;
           }
 
-          const moved = existing.room !== r || Math.hypot(existing.segTo.x - target.x, existing.segTo.y - target.y) > 2;
-          if (moved) {
+          const targetChanged =
+            existing.targetRoom !== r ||
+            Math.hypot(existing.targetX - target.x, existing.targetY - target.y) > 1.5;
+
+          if (targetChanged) {
             const currentPos = { x: existing.x, y: existing.y };
             const waypoints = buildWallSafePath(currentPos, r, target);
             const first = waypoints.shift();
             existing.room = r;
+            existing.targetRoom = r;
+            existing.targetX = target.x;
+            existing.targetY = target.y;
             existing.queue = waypoints;
             existing.segFrom = currentPos;
             existing.segTo = first;
             existing.segStart = now;
             const dist = Math.hypot(first.x - currentPos.x, first.y - currentPos.y);
-            existing.segDuration = Math.max(200, Math.min(480, dist * 4.2));
+            existing.segDuration = Math.max(190, Math.min(460, dist * 4.0));
             if (dist > 1) {
               existing.angle = (Math.atan2(first.y - currentPos.y, first.x - currentPos.x) * 180) / Math.PI;
             }
@@ -1103,7 +1151,7 @@
             anim.segTo = nextPt;
             anim.segStart = now;
             const dist = Math.hypot(nextPt.x - anim.segFrom.x, nextPt.y - anim.segFrom.y);
-            anim.segDuration = Math.max(180, Math.min(420, dist * 4.2));
+            anim.segDuration = Math.max(180, Math.min(420, dist * 4.0));
             if (dist > 1) {
               anim.angle = (Math.atan2(nextPt.y - anim.segFrom.y, nextPt.x - anim.segFrom.x) * 180) / Math.PI;
             }
@@ -1139,24 +1187,50 @@
       effectsLayer.innerHTML = '';
       dyingEnemies.forEach((d) => {
         const p = Math.min(1, (now - d.start) / d.duration);
+        const alpha = p < 0.2 ? 1 : Math.max(0, 1 - (p - 0.2) / 0.8);
+        const yLift = -4 - p * 22;
+
+        // Контрастная тёмная подложка, чтобы не терялось на красной комнате
+        const shadow = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        shadow.setAttribute('cx', d.cx);
+        shadow.setAttribute('cy', d.cy + yLift);
+        shadow.setAttribute('r', String(14 + p * 8));
+        shadow.setAttribute('fill', '#05090e');
+        shadow.setAttribute('stroke', '#fde047');
+        shadow.setAttribute('stroke-width', '2');
+        shadow.setAttribute('opacity', String(alpha * 0.92));
+        effectsLayer.appendChild(shadow);
+
         const flash = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
         flash.setAttribute('cx', d.cx);
         flash.setAttribute('cy', d.cy);
-        flash.setAttribute('r', 12 + p * 20);
+        flash.setAttribute('r', String(12 + p * 24));
         flash.setAttribute('fill', 'none');
-        flash.setAttribute('stroke', '#D71920');
-        flash.setAttribute('stroke-width', String(Math.max(0.4, 3 * (1 - p))));
-        flash.setAttribute('opacity', String(Math.max(0, 1 - p * 1.35)));
+        flash.setAttribute('stroke', '#ffffff');
+        flash.setAttribute('stroke-width', String(Math.max(0.6, 3 * (1 - p))));
+        flash.setAttribute('opacity', String(Math.max(0, 1 - p * 1.25)));
         effectsLayer.appendChild(flash);
 
+        // Искры по 4 направлениям
+        for (let k = 0; k < 4; k++) {
+          const ang = (k * Math.PI) / 2 + p * 0.7;
+          const sx = d.cx + Math.cos(ang) * (10 + p * 18);
+          const sy = d.cy + yLift + Math.sin(ang) * (10 + p * 18);
+          const spark = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          spark.setAttribute('cx', sx);
+          spark.setAttribute('cy', sy);
+          spark.setAttribute('r', String(Math.max(1, 3.2 * (1 - p))));
+          spark.setAttribute('fill', '#fde047');
+          spark.setAttribute('opacity', String(alpha));
+          effectsLayer.appendChild(spark);
+        }
+
         const skull = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-        const yLift = -6 - p * 28;
-        const scale = 0.9 + p * 0.55;
-        const alpha = p < 0.25 ? 1 : Math.max(0, 1 - (p - 0.25) / 0.75);
+        const scale = 1.0 + p * 0.45;
         skull.setAttribute('x', d.cx);
-        skull.setAttribute('y', d.cy + yLift + 5);
+        skull.setAttribute('y', d.cy + yLift + 6);
         skull.setAttribute('text-anchor', 'middle');
-        skull.setAttribute('font-size', String(Math.round(18 * scale)));
+        skull.setAttribute('font-size', String(Math.round(19 * scale)));
         skull.setAttribute('opacity', String(alpha));
         skull.textContent = '☠';
         effectsLayer.appendChild(skull);
