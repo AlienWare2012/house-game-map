@@ -3,17 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Карта дома</title>
+  <title>FBI // TAC-MAP</title>
   <style>
     :root {
-      --bg: #ffffff;
-      --ink: #111111;
-      --muted: #5f6368;
-      --line: #111111;
-      --soft: #f6f6f6;
+      --bg: #070b10;
+      --panel: #0d141d;
+      --panel-2: #111b27;
+      --ink: #e6f1ff;
+      --muted: #7b93ad;
+      --line: #23384d;
+      --cyan: #38bdf8;
+      --cyan-soft: rgba(56, 189, 248, 0.14);
       --accent: #D71920;
-      --accent-soft: #fff1f1;
-      --ok: #16a34a;
+      --accent-soft: rgba(215, 25, 32, 0.22);
+      --ok: #22c55e;
+      --warn: #f59e0b;
       --ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
@@ -21,9 +25,11 @@
 
     body {
       margin: 0;
-      padding: 16px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
+      padding: 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.08), transparent 55%),
+        var(--bg);
       color: var(--ink);
       display: flex;
       flex-direction: column;
@@ -31,55 +37,58 @@
       min-height: 100vh;
     }
 
-    .container { width: 100%; max-width: 500px; }
+    .container { width: 100%; max-width: 520px; }
 
     header.topbar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 14px;
-      padding-bottom: 10px;
-      border-bottom: 1.5px solid var(--ink);
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--panel);
     }
 
-    h1 {
-      font-size: 20px;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      margin: 0;
+    .brand {
       display: flex;
       align-items: center;
       gap: 8px;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
     }
 
-    .tag {
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
+    .fbi-badge {
       padding: 2px 7px;
-      border: 1.5px solid var(--ink);
-      border-radius: 999px;
-      background: var(--soft);
+      border: 1px solid var(--cyan);
+      border-radius: 4px;
+      color: var(--cyan);
+      background: var(--cyan-soft);
+      font-size: 11px;
+      letter-spacing: 0.12em;
     }
 
     .conn-pill {
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
       padding: 5px 10px;
-      border: 1.5px solid var(--ink);
+      border: 1px solid var(--line);
       border-radius: 999px;
-      background: #fff;
+      background: var(--panel-2);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
     }
 
     .status-dot {
-      width: 9px;
-      height: 9px;
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
-      background: #bbb;
+      background: #475569;
       transition: background 0.25s var(--ease);
     }
 
@@ -89,48 +98,50 @@
     }
 
     @keyframes pulseRing {
-      0% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.55); }
-      70% { box-shadow: 0 0 0 7px rgba(22, 163, 74, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0); }
+      0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55); }
+      70% { box-shadow: 0 0 0 7px rgba(34, 197, 94, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
     }
 
     .card {
-      border: 1.5px solid var(--ink);
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 14px;
-      background: #fff;
-      animation: cardIn 0.28s var(--ease) both;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+      background: var(--panel);
+      animation: cardIn 0.25s var(--ease) both;
     }
 
     @keyframes cardIn {
-      from { opacity: 0; transform: translateY(8px); }
+      from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
     label {
-      font-size: 13px;
+      font-size: 11px;
       font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
       display: block;
       margin-bottom: 6px;
-      letter-spacing: 0.01em;
     }
 
     input[type="text"], select {
       width: 100%;
-      padding: 12px 13px;
-      font-size: 16px;
-      border: 1.5px solid var(--ink);
-      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 15px;
+      font-family: inherit;
+      border: 1px solid var(--line);
+      border-radius: 8px;
       margin-bottom: 12px;
-      background: #fff;
+      background: var(--panel-2);
       color: var(--ink);
-      transition: border-color 0.2s var(--ease), background 0.2s var(--ease);
     }
 
     input[type="text"]:focus, select:focus {
       outline: none;
-      background: var(--soft);
+      border-color: var(--cyan);
     }
 
     .colors {
@@ -141,91 +152,85 @@
     }
 
     .color-btn {
-      padding: 12px 8px;
-      border: 2px solid transparent;
-      border-radius: 10px;
+      padding: 11px 8px;
+      border: 1.5px solid transparent;
+      border-radius: 8px;
       color: #fff;
-      font-weight: 700;
-      font-size: 13px;
+      font-weight: 800;
+      font-size: 12px;
       cursor: pointer;
-      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
-      transition: transform 0.18s var(--ease), border-color 0.18s var(--ease), opacity 0.2s var(--ease);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+      transition: transform 0.16s var(--ease), border-color 0.16s var(--ease), opacity 0.2s var(--ease);
     }
 
     .color-btn:active:not(:disabled) { transform: scale(0.95); }
     .color-btn.selected {
-      border-color: var(--ink);
+      border-color: #ffffff;
       transform: translateY(-2px);
-      box-shadow: 0 0 0 2px #fff inset;
     }
     .color-btn:disabled { opacity: 0.22; cursor: not-allowed; }
 
     button.primary {
       width: 100%;
-      padding: 14px;
-      background: var(--ink);
-      color: #fff;
-      border: 1.5px solid var(--ink);
-      border-radius: 10px;
-      font-size: 16px;
-      font-weight: 700;
+      padding: 13px;
+      background: var(--panel-2);
+      color: var(--ink);
+      border: 1px solid var(--cyan);
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
       cursor: pointer;
-      transition: transform 0.16s var(--ease), background 0.2s var(--ease);
+      transition: transform 0.15s var(--ease), background 0.2s var(--ease);
     }
 
     button.primary:active { transform: scale(0.98); }
     button.primary.accent {
       background: var(--accent);
       border-color: var(--accent);
+      color: #fff;
     }
 
     button.danger {
       width: 100%;
       padding: 11px;
-      background: #fff;
-      color: var(--accent);
-      border: 1.5px solid var(--accent);
-      border-radius: 10px;
-      font-size: 14px;
-      font-weight: 700;
+      background: transparent;
+      color: #ff6b72;
+      border: 1px solid rgba(215, 25, 32, 0.65);
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
       cursor: pointer;
       margin-top: 10px;
-      transition: background 0.18s var(--ease), color 0.18s var(--ease), transform 0.16s var(--ease);
     }
-
-    button.danger:hover { background: var(--accent-soft); }
-    button.danger:active { transform: scale(0.98); }
 
     .players-list {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 8px;
+      gap: 7px;
+      margin-top: 6px;
     }
 
     .badge {
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      padding: 6px 11px;
-      border: 1.5px solid var(--ink);
+      padding: 5px 10px;
+      border: 1px solid var(--line);
       border-radius: 999px;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
-      background: var(--soft);
-      animation: popIn 0.22s var(--ease) both;
-    }
-
-    @keyframes popIn {
-      from { opacity: 0; transform: scale(0.86); }
-      to { opacity: 1; transform: scale(1); }
+      background: var(--panel-2);
     }
 
     .dot {
-      width: 11px;
-      height: 11px;
+      width: 10px;
+      height: 10px;
       border-radius: 50%;
-      border: 1.5px solid var(--ink);
+      border: 1px solid rgba(255, 255, 255, 0.7);
       flex-shrink: 0;
     }
 
@@ -234,24 +239,26 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      margin-bottom: 10px;
-      font-size: 13px;
-      font-weight: 700;
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
     }
 
     .threat-pill {
       padding: 4px 10px;
       border-radius: 999px;
-      border: 1.5px solid var(--ink);
-      background: var(--soft);
+      border: 1px solid var(--line);
+      background: var(--panel-2);
+      color: var(--cyan);
       white-space: nowrap;
-      transition: background 0.2s var(--ease), color 0.2s var(--ease), border-color 0.2s var(--ease);
     }
 
     .threat-pill.alert {
       background: var(--accent-soft);
       border-color: var(--accent);
-      color: var(--accent);
+      color: #ff8a8f;
       animation: shakeAlert 0.45s var(--ease);
     }
 
@@ -261,22 +268,65 @@
       75% { transform: translateX(3px); }
     }
 
+    .action-row {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .tac-btn {
+      padding: 11px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--cyan);
+      background: var(--cyan-soft);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.14s var(--ease), background 0.18s var(--ease);
+    }
+
+    .tac-btn:active { transform: scale(0.97); }
+    .tac-btn.sos.active {
+      background: var(--warn);
+      border-color: var(--warn);
+      color: #070b10;
+    }
+
     .hint {
-      font-size: 13px;
+      font-size: 12px;
       color: var(--muted);
       margin-bottom: 10px;
       line-height: 1.4;
     }
 
     .map-wrap {
+      position: relative;
       width: 100%;
-      border: 2px solid var(--ink);
-      border-radius: 12px;
+      border: 1.5px solid var(--cyan);
+      border-radius: 10px;
       overflow: hidden;
-      background: #fafafa;
+      background: #09111a;
       margin-bottom: 12px;
       touch-action: manipulation;
     }
+
+    .map-wrap::before,
+    .map-wrap::after {
+      content: "";
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-color: var(--cyan);
+      pointer-events: none;
+      z-index: 3;
+    }
+    .map-wrap::before { top: 6px; left: 6px; border-top: 2px solid; border-left: 2px solid; }
+    .map-wrap::after { bottom: 6px; right: 6px; border-bottom: 2px solid; border-right: 2px solid; }
 
     svg#houseMap {
       width: 100%;
@@ -284,50 +334,147 @@
       display: block;
     }
 
+    /* Полноэкранный режим планшета ФБР поверх всего сайта */
+    body.tablet-mode {
+      padding: 0;
+      overflow: hidden;
+      background: #05090e;
+    }
+
+    body.tablet-mode .container > header.topbar,
+    body.tablet-mode #lobbyView,
+    body.tablet-mode #gameView > .hud-bar,
+    body.tablet-mode #gameView > .action-row,
+    body.tablet-mode #gameView > .hint,
+    body.tablet-mode #gameView > .card {
+      display: none !important;
+    }
+
+    body.tablet-mode .container,
+    body.tablet-mode #gameView {
+      width: 100vw;
+      max-width: none;
+      height: 100vh;
+      margin: 0;
+      padding: 0;
+    }
+
+    body.tablet-mode .map-wrap {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      margin: 0;
+      border: none;
+      border-radius: 0;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #05090e;
+    }
+
+    body.tablet-mode svg#houseMap {
+      width: 100vw;
+      height: 100vh;
+      object-fit: contain;
+    }
+
+    .tablet-hud {
+      display: none;
+    }
+
+    body.tablet-mode .tablet-hud {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 10000;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .tablet-hud .hud-chip {
+      pointer-events: auto;
+      padding: 7px 11px;
+      border-radius: 8px;
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      background: rgba(7, 11, 16, 0.86);
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .tablet-bottom {
+      display: none;
+    }
+
+    body.tablet-mode .tablet-bottom {
+      position: fixed;
+      bottom: 14px;
+      left: 12px;
+      right: 12px;
+      z-index: 10000;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .tablet-bottom button {
+      flex: 1;
+      padding: 12px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--cyan);
+      background: rgba(9, 17, 26, 0.92);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .tablet-bottom button.sos.active {
+      background: var(--warn);
+      border-color: var(--warn);
+      color: #070b10;
+    }
+
     .room-area {
-      fill: #ffffff;
+      fill: #0d1722;
       cursor: pointer;
       transition: fill 0.25s var(--ease);
     }
 
-    .room-area:hover { fill: #f5f5f5; }
-    .room-area.active-room { fill: #f8fafc; }
+    .room-area:hover { fill: #122030; }
+    .room-area.active-room { fill: #102436; }
     .room-area.has-enemies {
-      fill: var(--accent-soft);
+      fill: rgba(215, 25, 32, 0.2);
       animation: roomAlert 1.8s ease-in-out infinite;
     }
 
     @keyframes roomAlert {
-      0%, 100% { fill: #fff1f1; }
-      50% { fill: #ffe0e1; }
+      0%, 100% { fill: rgba(215, 25, 32, 0.16); }
+      50% { fill: rgba(215, 25, 32, 0.3); }
     }
 
     .room-label {
       font-size: 13px;
       font-weight: 800;
-      fill: var(--ink);
+      fill: #e6f1ff;
       pointer-events: none;
     }
 
     .room-sub {
       font-size: 10px;
       font-weight: 700;
-      fill: var(--muted);
-      pointer-events: none;
-    }
-
-    .door-swing {
-      fill: none;
-      stroke: #374151;
-      stroke-width: 1.25;
-      stroke-dasharray: 3 2.5;
-      pointer-events: none;
-    }
-
-    .door-leaf {
-      stroke: #111111;
-      stroke-width: 3;
-      stroke-linecap: round;
+      fill: #38bdf8;
       pointer-events: none;
     }
 
@@ -338,12 +485,12 @@
 
     .enemy-pulse {
       fill: none;
-      stroke: var(--accent);
+      stroke: #ff4d54;
       stroke-width: 1.8;
-      opacity: 0.7;
+      opacity: 0.8;
       transform-box: fill-box;
       transform-origin: center;
-      animation: enemyRadar 1.6s ease-out infinite;
+      animation: enemyRadar 1.5s ease-out infinite;
     }
 
     @keyframes enemySpawn {
@@ -352,25 +499,35 @@
     }
 
     @keyframes enemyRadar {
-      0% { transform: scale(0.95); opacity: 0.8; }
-      100% { transform: scale(1.85); opacity: 0; }
+      0% { transform: scale(0.95); opacity: 0.85; }
+      100% { transform: scale(1.9); opacity: 0; }
     }
 
-    .player-group {
-      pointer-events: none;
-    }
+    .player-group { pointer-events: none; }
 
     .player-ring {
       fill: none;
-      stroke: var(--ink);
+      stroke: #38bdf8;
       stroke-width: 1.8;
-      opacity: 0.5;
+      opacity: 0.65;
       animation: mePulse 1.8s ease-in-out infinite;
     }
 
     @keyframes mePulse {
-      0%, 100% { opacity: 0.6; }
-      50% { opacity: 0.14; }
+      0%, 100% { opacity: 0.75; }
+      50% { opacity: 0.18; }
+    }
+
+    .sos-ping {
+      fill: none;
+      stroke: #f59e0b;
+      stroke-width: 2.2;
+      animation: sosWave 1.4s ease-out infinite;
+    }
+
+    @keyframes sosWave {
+      0% { r: 8; opacity: 0.95; }
+      100% { r: 34; opacity: 0; }
     }
 
     .hidden { display: none; }
@@ -379,10 +536,10 @@
 <body>
   <div class="container">
     <header class="topbar">
-      <h1>
-        <span>Карта дома</span>
-        <span class="tag">Live</span>
-      </h1>
+      <div class="brand">
+        <span class="fbi-badge">FBI</span>
+        <span>TAC-MAP // 2035</span>
+      </div>
       <div class="conn-pill" id="connPill">
         <span id="connStatus" class="status-dot" title="Статус подключения"></span>
         <span id="connLabel">Связь...</span>
@@ -390,30 +547,30 @@
     </header>
 
     <div id="lobbyView" class="card">
-      <label for="playerCount">Сколько всего игроков (Админ):</label>
+      <label for="playerCount">Численность отряда (Админ):</label>
       <select id="playerCount" onchange="setPlayerCount()">
-        <option value="1">1 игрок</option>
-        <option value="2">2 игрока</option>
-        <option value="3">3 игрока</option>
-        <option value="4" selected>4 игрока</option>
-        <option value="5">5 игроков</option>
-        <option value="6">6 игроков</option>
+        <option value="1">1 агент</option>
+        <option value="2">2 агента</option>
+        <option value="3">3 агента</option>
+        <option value="4" selected>4 агента</option>
+        <option value="5">5 агентов</option>
+        <option value="6">6 агентов</option>
       </select>
 
-      <label for="playerName">Твоё имя:</label>
-      <input id="playerName" type="text" placeholder="Например: Артём" maxlength="14" />
+      <label for="playerName">Позывной:</label>
+      <input id="playerName" type="text" placeholder="Например: Вектор" maxlength="14" />
 
-      <label>Выбери цвет:</label>
+      <label>Маркер подразделения:</label>
       <div class="colors" id="colorGrid"></div>
 
-      <button class="primary" id="joinBtn" onclick="joinGame()">Войти в игру</button>
+      <button class="primary" id="joinBtn" onclick="joinGame()">Войти в сектор</button>
 
       <div style="margin-top: 14px;">
-        <label>В лобби (<span id="joinedCount">0</span>/<span id="totalCount">4</span>):</label>
+        <label>Состав (<span id="joinedCount">0</span>/<span id="totalCount">4</span>):</label>
         <div class="players-list" id="lobbyPlayers"></div>
       </div>
 
-      <button class="primary accent" style="margin-top: 14px;" onclick="startGame()">Начать игру</button>
+      <button class="primary accent" style="margin-top: 14px;" onclick="startGame()">Начать операцию</button>
     </div>
 
     <div id="gameView" class="hidden">
@@ -421,16 +578,27 @@
         <span id="activeRoomLabel">База: Комната 1</span>
         <span id="threatPill" class="threat-pill">Сектор чист</span>
       </div>
-      <div class="hint" id="gameHint">Нажми на точку в комнате — боец пройдёт туда через дверь. Красные бойцы — враги, жми на них для зачистки.</div>
+
+      <div class="action-row">
+        <button class="tac-btn" onclick="toggleTabletMode()">Карта на весь экран</button>
+        <button class="tac-btn sos" id="sosBtn" onclick="toggleAssistPing()">Помощь / Метка</button>
+      </div>
+
+      <div class="hint" id="gameHint">Нажми на точку в комнате — агент пройдёт туда через проём. Красные бойцы — цели, жми для зачистки.</div>
 
       <div class="map-wrap">
+        <div class="tablet-hud">
+          <span class="hud-chip" id="hudRoomChip">К1</span>
+          <span class="hud-chip" id="hudThreatChip">CLEAR</span>
+        </div>
+
         <svg id="houseMap" viewBox="0 0 400 280">
           <defs>
             <pattern id="floorGrid" width="20" height="20" patternUnits="userSpaceOnUse">
-              <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#eceff1" stroke-width="1" />
+              <path d="M 20 0 L 0 0 0 20" fill="none" stroke="rgba(56, 189, 248, 0.12)" stroke-width="1" />
             </pattern>
             <pattern id="alertHatch" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-              <line x1="0" y1="0" x2="0" y2="12" stroke="#D71920" stroke-opacity="0.12" stroke-width="4" />
+              <line x1="0" y1="0" x2="0" y2="12" stroke="#D71920" stroke-opacity="0.22" stroke-width="4" />
             </pattern>
           </defs>
 
@@ -444,24 +612,13 @@
           <rect id="room3Hatch" x="2" y="140" width="197" height="138" fill="url(#alertHatch)" pointer-events="none" opacity="0" />
           <rect id="room2Hatch" x="201" y="140" width="197" height="138" fill="url(#alertHatch)" pointer-events="none" opacity="0" />
 
-          <rect x="2" y="2" width="396" height="276" fill="none" stroke="#111" stroke-width="4" pointer-events="none" />
+          <rect x="2" y="2" width="396" height="276" fill="none" stroke="#38bdf8" stroke-width="3" pointer-events="none" />
 
-          <line x1="2" y1="139" x2="115" y2="139" stroke="#111" stroke-width="5" />
-          <line x1="163" y1="139" x2="265" y2="139" stroke="#111" stroke-width="5" />
-          <line x1="313" y1="139" x2="398" y2="139" stroke="#111" stroke-width="5" />
-          <line x1="200" y1="194" x2="200" y2="278" stroke="#111" stroke-width="5" />
-
-          <rect x="115" y="135" width="48" height="8" fill="#ffffff" pointer-events="none" />
-          <line class="door-leaf" x1="115" y1="139" x2="149" y2="173" />
-          <path class="door-swing" d="M 163 139 A 48 48 0 0 1 149 173" />
-
-          <rect x="265" y="135" width="48" height="8" fill="#ffffff" pointer-events="none" />
-          <line class="door-leaf" x1="265" y1="139" x2="299" y2="173" />
-          <path class="door-swing" d="M 313 139 A 48 48 0 0 1 299 173" />
-
-          <rect x="196" y="146" width="8" height="48" fill="#ffffff" pointer-events="none" />
-          <line class="door-leaf" x1="200" y1="146" x2="234" y2="180" />
-          <path class="door-swing" d="M 200 194 A 48 48 0 0 1 234 180" />
+          <!-- Стены с проёмами без дверей -->
+          <line x1="2" y1="139" x2="115" y2="139" stroke="#e6f1ff" stroke-width="4.5" />
+          <line x1="163" y1="139" x2="265" y2="139" stroke="#e6f1ff" stroke-width="4.5" />
+          <line x1="313" y1="139" x2="398" y2="139" stroke="#e6f1ff" stroke-width="4.5" />
+          <line x1="200" y1="194" x2="200" y2="278" stroke="#e6f1ff" stroke-width="4.5" />
 
           <text class="room-label" x="14" y="24">Комната 1</text>
           <text class="room-sub" x="98" y="24">ХОЛ</text>
@@ -470,16 +627,22 @@
           <text class="room-label" x="14" y="164">Комната 3</text>
           <text class="room-sub" x="98" y="164">СПАЛЬНЯ</text>
 
+          <g id="assistLayer"></g>
           <g id="enemiesLayer"></g>
           <g id="effectsLayer"></g>
           <g id="playersLayer"></g>
         </svg>
+
+        <div class="tablet-bottom">
+          <button class="sos" id="hudSosBtn" onclick="toggleAssistPing()">Помощь</button>
+          <button onclick="toggleTabletMode()">Свернуть карту</button>
+        </div>
       </div>
 
       <div class="card">
-        <label>Отряд:</label>
+        <label>Отряд в сети:</label>
         <div class="players-list" id="gamePlayers"></div>
-        <button class="danger" onclick="resetGame()">Сбросить игру в лобби</button>
+        <button class="danger" onclick="resetGame()">Сбросить операцию в лобби</button>
       </div>
     </div>
   </div>
@@ -500,6 +663,8 @@
     let selectedColor = null;
     let state = null;
     let ws;
+    let assistArmed = false;
+    let assistMarker = null;
 
     const ROOM_BOUNDS = {
       1: { x: 18, y: 42, w: 364, h: 80 },
@@ -518,6 +683,24 @@
     const dyingEnemies = [];
     let rafId = null;
 
+    async function toggleTabletMode() {
+      const next = !document.body.classList.contains('tablet-mode');
+      document.body.classList.toggle('tablet-mode', next);
+      try {
+        if (next && document.documentElement.requestFullscreen) {
+          await document.documentElement.requestFullscreen();
+        } else if (!next && document.fullscreenElement && document.exitFullscreen) {
+          await document.exitFullscreen();
+        }
+      } catch (_) {}
+    }
+
+    function toggleAssistPing() {
+      assistArmed = !assistArmed;
+      document.getElementById('sosBtn').classList.toggle('active', assistArmed);
+      document.getElementById('hudSosBtn').classList.toggle('active', assistArmed);
+    }
+
     function easeInOutCubic(t) {
       return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
     }
@@ -531,7 +714,7 @@
       const b = ROOM_BOUNDS[room] || ROOM_BOUNDS[1];
       return {
         x: Math.max(b.x + 16, Math.min(b.x + b.w - 16, x)),
-        y: Math.max(b.y + 16, Math.min(b.y + b.h - 16, y))
+        y: Math.max(b.y + 18, Math.min(b.y + b.h - 16, y))
       };
     }
 
@@ -554,7 +737,6 @@
       return clampToRoom(room, b.x + 24 + col * 36, b.y + b.h - 20 - row * 30);
     }
 
-    // Строго по дверям: не пересекает стену y=139 и стену x=200 (y>=194)
     function buildWallSafePath(fromPos, toRoom, toPos) {
       const fromRoom = detectRoomByCoord(fromPos.x, fromPos.y);
       if (fromRoom === toRoom) return [toPos];
@@ -594,23 +776,36 @@
       return [toPos];
     }
 
-    function computeSeparatedEnemies(room, enemies) {
-      const b = ROOM_BOUNDS[room] || ROOM_BOUNDS[1];
-      const minDist = 32;
+    function computeSeparatedEnemies(enemies, fallbackRoom) {
+      const minDist = 34;
       const nodes = enemies.map((e, i) => {
+        const room = e.room || fallbackRoom || 1;
+        const b = ROOM_BOUNDS[room] || ROOM_BOUNDS[1];
         const prev = enemySpreadCoords.get(e.id);
-        const rawX = typeof e.x === 'number' ? e.x : 20 + i * 24;
-        const rawY = typeof e.y === 'number' ? e.y : 35 + (i % 2) * 35;
-        const isPixel = rawX > 100 || rawY > 100;
-        const baseX = isPixel ? rawX : b.x + 18 + (Math.max(0, Math.min(100, rawX)) / 100) * (b.w - 36);
-        const baseY = isPixel ? rawY : b.y + 18 + (Math.max(0, Math.min(100, rawY)) / 100) * (b.h - 36);
+
+        const slotCols = Math.max(1, Math.floor((b.w - 36) / 42));
+        const fallbackX = b.x + 28 + (i % slotCols) * 42;
+        const fallbackY = b.y + 26 + Math.floor(i / slotCols) * 32;
+
+        const hasX = typeof e.x === 'number' && Number.isFinite(e.x);
+        const hasY = typeof e.y === 'number' && Number.isFinite(e.y);
+        const isPixel = (hasX && e.x > 100) || (hasY && e.y > 100);
+
+        const baseX = hasX
+          ? (isPixel ? e.x : b.x + 20 + (Math.max(0, Math.min(100, e.x)) / 100) * (b.w - 40))
+          : fallbackX;
+        const baseY = hasY
+          ? (isPixel ? e.y : b.y + 20 + (Math.max(0, Math.min(100, e.y)) / 100) * (b.h - 40))
+          : fallbackY;
+
         const pt = prev ? clampToRoom(room, prev.x, prev.y) : clampToRoom(room, baseX, baseY);
-        return { id: e.id, data: e, x: pt.x, y: pt.y };
+        return { id: e.id, room, data: e, x: pt.x, y: pt.y };
       });
 
       for (let iter = 0; iter < 16; iter++) {
         for (let i = 0; i < nodes.length; i++) {
           for (let j = i + 1; j < nodes.length; j++) {
+            if (nodes[i].room !== nodes[j].room) continue;
             const dx = nodes[j].x - nodes[i].x;
             const dy = nodes[j].y - nodes[i].y;
             const dist = Math.hypot(dx, dy) || 0.001;
@@ -624,7 +819,7 @@
               nodes[j].y += ny * push;
             }
           }
-          const clamped = clampToRoom(room, nodes[i].x, nodes[i].y);
+          const clamped = clampToRoom(nodes[i].room, nodes[i].x, nodes[i].y);
           nodes[i].x = clamped.x;
           nodes[i].y = clamped.y;
         }
@@ -657,8 +852,8 @@
       shoulders.setAttribute('height', 18);
       shoulders.setAttribute('rx', 5.5);
       shoulders.setAttribute('fill', vestColor);
-      shoulders.setAttribute('stroke', isMe ? '#111111' : '#ffffff');
-      shoulders.setAttribute('stroke-width', isMe ? '2.2' : '1.4');
+      shoulders.setAttribute('stroke', isMe ? '#38bdf8' : '#e6f1ff');
+      shoulders.setAttribute('stroke-width', isMe ? '2.2' : '1.3');
       g.appendChild(shoulders);
 
       const rifleBody = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
@@ -667,7 +862,7 @@
       rifleBody.setAttribute('width', 12);
       rifleBody.setAttribute('height', 3.2);
       rifleBody.setAttribute('rx', 1);
-      rifleBody.setAttribute('fill', '#111827');
+      rifleBody.setAttribute('fill', '#0f172a');
       g.appendChild(rifleBody);
 
       const muzzle = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
@@ -675,7 +870,7 @@
       muzzle.setAttribute('y', 2.6);
       muzzle.setAttribute('width', 3);
       muzzle.setAttribute('height', 2.4);
-      muzzle.setAttribute('fill', isEnemy ? '#ef4444' : '#374151');
+      muzzle.setAttribute('fill', isEnemy ? '#ff4d54' : '#38bdf8');
       g.appendChild(muzzle);
 
       const helmet = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
@@ -683,14 +878,14 @@
       helmet.setAttribute('cy', 0);
       helmet.setAttribute('r', 5.8);
       helmet.setAttribute('fill', helmetColor);
-      helmet.setAttribute('stroke', '#111111');
+      helmet.setAttribute('stroke', '#070b10');
       helmet.setAttribute('stroke-width', '1.6');
       g.appendChild(helmet);
 
       const visor = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       visor.setAttribute('d', 'M 2.5 -3.6 Q 6.4 0 2.5 3.6');
       visor.setAttribute('fill', 'none');
-      visor.setAttribute('stroke', isEnemy ? '#fecaca' : '#f9fafb');
+      visor.setAttribute('stroke', isEnemy ? '#fecaca' : '#e0f2fe');
       visor.setAttribute('stroke-width', '1.6');
       visor.setAttribute('stroke-linecap', 'round');
       g.appendChild(visor);
@@ -698,9 +893,31 @@
       return g;
     }
 
+    function renderAssistMarker() {
+      const layer = document.getElementById('assistLayer');
+      layer.innerHTML = '';
+      if (!assistMarker) return;
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      const ping = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      ping.setAttribute('cx', assistMarker.x);
+      ping.setAttribute('cy', assistMarker.y);
+      ping.setAttribute('class', 'sos-ping');
+      const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      txt.setAttribute('x', assistMarker.x);
+      txt.setAttribute('y', assistMarker.y - 14);
+      txt.setAttribute('text-anchor', 'middle');
+      txt.setAttribute('fill', '#f59e0b');
+      txt.setAttribute('font-size', '10');
+      txt.setAttribute('font-weight', '800');
+      txt.textContent = 'SOS';
+      g.appendChild(ping);
+      g.appendChild(txt);
+      layer.appendChild(g);
+    }
+
     function setConn(online) {
       document.getElementById('connStatus').classList.toggle('online', online);
-      document.getElementById('connLabel').textContent = online ? 'Онлайн' : 'Связь...';
+      document.getElementById('connLabel').textContent = online ? 'ONLINE' : 'SYNC...';
     }
 
     function connect() {
@@ -744,9 +961,9 @@
     }
 
     function joinGame() {
-      const name = document.getElementById('playerName').value.trim() || 'Боец';
+      const name = document.getElementById('playerName').value.trim() || 'Агент';
       if (!selectedColor) {
-        alert('Выбери цвет!');
+        alert('Выбери цвет маркера!');
         return;
       }
       send({ type: 'join_player', id: myId, name, color: selectedColor });
@@ -760,8 +977,17 @@
     function handleRoomClick(room, evt) {
       const pt = getSvgPoint(evt);
       const target = clampToRoom(room, pt.x, pt.y);
-      myCustomTargets.set(myId, { room, x: target.x, y: target.y });
 
+      if (assistArmed) {
+        assistMarker = { room, x: target.x, y: target.y };
+        assistArmed = false;
+        document.getElementById('sosBtn').classList.remove('active');
+        document.getElementById('hudSosBtn').classList.remove('active');
+        renderAssistMarker();
+        return;
+      }
+
+      myCustomTargets.set(myId, { room, x: target.x, y: target.y });
       send({ type: 'move_player', id: myId, room, x: target.x, y: target.y });
 
       const anim = playerAnim.get(myId);
@@ -802,6 +1028,8 @@
     function resetGame() {
       if (confirm('Вернуть всех в лобби?')) {
         myCustomTargets.clear();
+        assistMarker = null;
+        document.body.classList.remove('tablet-mode');
         send({ type: 'reset_game' });
       }
     }
@@ -975,6 +1203,7 @@
       document.getElementById('gameView').classList.toggle('hidden', isLobby);
 
       if (isLobby) {
+        document.body.classList.remove('tablet-mode');
         document.getElementById('playerCount').value = state.playerCount;
         document.getElementById('totalCount').textContent = state.playerCount;
         document.getElementById('joinedCount').textContent = state.players.length;
@@ -1000,20 +1229,30 @@
           .map((p) => `<span class="badge"><span class="dot" style="background:${p.color}"></span>${p.name}</span>`)
           .join('');
       } else {
-        document.getElementById('activeRoomLabel').textContent = `База: Комната ${state.activeRoom || 1}`;
+        const activeRoom = state.activeRoom || 1;
+        document.getElementById('activeRoomLabel').textContent = `База: Комната ${activeRoom}`;
+        document.getElementById('hudRoomChip').textContent = `К${activeRoom}`;
 
-        const enemyCount = state.enemies ? state.enemies.length : 0;
+        const enemies = Array.isArray(state.enemies) ? state.enemies : [];
+        const enemyCount = enemies.length;
+        const enemyRooms = new Set(enemies.map((e) => e.room || state.enemyRoom).filter(Boolean));
+        if (enemyCount > 0 && state.enemyRoom) enemyRooms.add(state.enemyRoom);
+
         const threatPill = document.getElementById('threatPill');
-        if (enemyCount > 0 && state.enemyRoom) {
-          threatPill.textContent = `Врагов: ${enemyCount} · К${state.enemyRoom}`;
+        const hudThreatChip = document.getElementById('hudThreatChip');
+        if (enemyCount > 0) {
+          const roomLabel = enemyRooms.size ? ` · К${Array.from(enemyRooms).join(',')}` : '';
+          threatPill.textContent = `Врагов: ${enemyCount}${roomLabel}`;
           threatPill.classList.add('alert');
+          hudThreatChip.textContent = `ALERT ${enemyCount}`;
         } else {
           threatPill.textContent = 'Сектор чист';
           threatPill.classList.remove('alert');
+          hudThreatChip.textContent = 'CLEAR';
         }
 
         [1, 2, 3].forEach((r) => {
-          const hasEnemies = state.enemyRoom === r && enemyCount > 0;
+          const hasEnemies = enemyRooms.has(r);
           const roomEl = document.getElementById('room' + r);
           roomEl.classList.toggle('has-enemies', hasEnemies);
           roomEl.classList.toggle('active-room', state.activeRoom === r && !hasEnemies);
@@ -1023,8 +1262,8 @@
         const enemiesLayer = document.getElementById('enemiesLayer');
         enemiesLayer.innerHTML = '';
         enemyPosCache.clear();
-        if (state.enemyRoom && enemyCount) {
-          const separated = computeSeparatedEnemies(state.enemyRoom, state.enemies);
+        if (enemyCount > 0) {
+          const separated = computeSeparatedEnemies(enemies, state.enemyRoom);
           separated.forEach((node, idx) => {
             enemyPosCache.set(node.id, { cx: node.x, cy: node.y });
 
@@ -1046,6 +1285,7 @@
           });
         }
 
+        renderAssistMarker();
         renderDynamicLayers(performance.now());
 
         const gp = document.getElementById('gamePlayers');
